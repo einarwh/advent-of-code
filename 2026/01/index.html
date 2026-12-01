@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+  <head>
+    <script src="aoc01.js"></script>
+    <title>Doesn't He Have Intern-Elves For This? | einarwh</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <header>
+      <div id="blog-header">
+        <span style="display: inline-block"><a href="/">einarwh</a></span
+        ><span style="float: right"><a href="/aoc/">aoc</a></span>
+      </div>
+      <hr />
+    </header>
+    <div id="elm-app" style="max-width: 100vw"></div>
+    <script>
+      function lambda() {
+        const app = Elm.Main.init({
+          node: document.getElementById("elm-app"),
+        });
+      }
+      document.addEventListener("DOMContentLoaded", lambda);
+    </script>
+  </body>
+</html>
