@@ -30,11 +30,12 @@ type DataSource = Input | Sample
 
 type alias Model = 
   { dataSource : DataSource 
-  , links : Dict Int Int
-  , current : Char 
-  , moveNumber : Int 
-  , maxCup : Int 
-  , largeNumbers : Bool 
+  , program : List Char
+  , totalDistance : Int 
+  , distance : Int  
+  , waypoint : Char 
+  , originalProgramLength : Int 
+  , rearranged : Bool 
   , paused : Bool 
   , finished : Bool 
   , tickInterval : Float 
@@ -42,10 +43,10 @@ type alias Model =
   , debug : String }
 
 sample : String 
-sample = "389125467"
+sample = "roygbv"
 
 input : String 
-input = "326519478"
+input = "ovrvgogrovygooyoggoyyygvyvgogorygrggooyogyrrvggggroogggogrvvgggyvygvogrvvooovggryoooggorgogoygrrrrogvoooyovvvoorvyggyygrooogoooyygyygyvrrvyovgryvggvoryyogvvovyvgryorrrggovygvyvyorrogoroovvyoggyoyyoyovvgovoorgvrrrgooogvgvyrvvvoyyggyvgrvgvryyoyyryvggvrvoryogggogroogvygyorgyyyogrygogyyvoogrgvggoovvgoovygrggyoyrrvogooyrgygogygggogoyvyovoggryvogyovyorggggoggrygooyyooyyygryrvgogggovoororggyogorygggvyryrogoyovgyrvoygogoyvrvvyooyooogvoovvvyoogrroovorrgooggggggovrgoovooryvyyryrorvgvyrgrgrgooygygorogygggovyrvygogyygrrrgggygrooorgovygoryyoyoooyvgygvrvrvgoyoyogygrogyogrogoyvgoroggygvgvoroyvroyrgvoyorrorroygrgovgvooyrrvyrrvgvyovyyoryogrygrrgvygogvyrogvvogyovoygrgvoyggoogovyyygyvyroryrvvvyyyorvygooggrvggrryoyvrrrrgygyoroorgrygyrrgrvgovyoooygrroovyvogyvvvrgvryggyyggryoovyvygrryoroggvrygggoogogyvyrgoggrgoyorrggvgorgvorrorogrovvvoyyygogvggrovvyyvrooyygoygryrgrgrgyogvogoggyovovovrrygrvoogyvrgyvrryvyoyygvvyogyryroyrryvogvogvygyyrvgoovrgoogygyyvogoovorrgyyyyvgggvrovgooovvrororvvoyrvogvgovovryvgygoygogggggvgvygooyovyr"
 
 createLinks : List Int -> Dict Int Int 
 createLinks cups = 
@@ -55,22 +56,21 @@ createLinks cups =
   |> Dict.fromList 
 
 initModel : Bool -> DataSource -> Model 
-initModel largeNumbers dataSource = 
+initModel rearranged dataSource = 
   let
     data = 
       case dataSource of 
         Sample -> sample 
         Input -> input
-    cups = data |> String.toList |> List.map (String.fromChar) |> List.filterMap (String.toInt)
-    links = createLinks cups
-    current = 'r' 
+    program = data |> String.toList
   in 
     { dataSource = dataSource
-    , links = links
-    , current = current 
-    , moveNumber = 0
-    , maxCup = cups |> List.maximum |> Maybe.withDefault 0
-    , largeNumbers = largeNumbers 
+    , program = if rearranged then rearrange program else program 
+    , originalProgramLength = List.length program 
+    , totalDistance = 0
+    , distance = 0   
+    , waypoint = 'r' 
+    , rearranged = rearranged
     , paused = True
     , finished = False 
     , tickInterval = defaultTickInterval
@@ -88,69 +88,105 @@ type Msg =
   | Step 
   | Faster 
   | Slower 
+  | ToggleRearranged 
   | TogglePlay 
-  | ToggleLargeNumbers
   | UseDataSource DataSource
   | Reset 
 
-lookup : Int -> Dict Int Int -> Int 
-lookup curr links =
-  Dict.get curr links |> Maybe.withDefault -1
+rearrangeLoop : List Char -> Char -> Dict Char Int -> List Char
+rearrangeLoop acc current lookup = 
+  if Dict.isEmpty lookup then 
+    acc 
+  else 
+    case Dict.get current lookup of 
+      Just count -> 
+        let 
+          nextAcc = acc ++ (List.repeat count current)
+          nextLookup = Dict.remove current lookup 
+        in 
+          rearrangeLoop nextAcc (nextByPriority current) nextLookup 
+      Nothing -> 
+        rearrangeLoop acc (nextByPriority current) lookup 
 
-findDestination : List Int -> Int -> Int -> Int 
-findDestination removed maxCup i = 
-  if i < 1 then findDestination removed maxCup maxCup 
-  else if List.member i removed then findDestination removed maxCup (i - 1)
-  else i 
+createLookupLoop : Dict Char Int -> List Char -> Dict Char Int
+createLookupLoop lookup program = 
+  case program of 
+    [] -> lookup 
+    h :: t -> 
+      case Dict.get h lookup of 
+        Nothing -> 
+          createLookupLoop (Dict.insert h 1 lookup) t 
+        Just count -> 
+          createLookupLoop (Dict.insert h (1 + count) lookup) t
 
-move : Int -> (Dict Int Int, Int) -> (Dict Int Int, Int) 
-move maxCup (links, curr) = 
+createLookup : List Char -> Dict Char Int 
+createLookup program = 
+  createLookupLoop Dict.empty program 
+
+rearrange : List Char -> List Char 
+rearrange program =
   let 
-    cup1 = lookup curr links 
-    cup2 = lookup cup1 links 
-    cup3 = lookup cup2 links 
-    next = lookup cup3 links 
-    removed = [cup1, cup2, cup3]
-    dest = findDestination removed maxCup (curr - 1) 
-    updatedLinks = 
-      links 
-      |> Dict.insert curr next 
-      |> Dict.insert dest cup1 
-      |> Dict.insert cup3 (lookup dest links)
+    lookup = createLookup program 
   in 
-    (updatedLinks, next)
+    rearrangeLoop [] 'r' lookup 
 
 updateReset : Model -> Model
 updateReset model = 
-  initModel model.largeNumbers model.dataSource
+  initModel model.rearranged model.dataSource
+
+nextWaypoint : Char -> Char 
+nextWaypoint waypoint = 
+  case waypoint of 
+    'r' -> 'o'
+    'o' -> 'y'
+    'y' -> 'g'
+    'g' -> 'b'
+    'b' -> 'v'
+    'v' -> 'r'
+    _ -> 'r'
+
+nextByPriority : Char -> Char 
+nextByPriority waypoint = 
+  case waypoint of 
+    'r' -> 'v'
+    'o' -> 'r'
+    'y' -> 'o'
+    'g' -> 'y'
+    'b' -> 'g'
+    'v' -> 'b'
+    _ -> 'r'    
 
 updateStep : Model -> Model
 updateStep model = 
-  let 
-    finish = model.moveNumber + 1 == 100
-  in 
-    model 
+  case model.program of 
+    [] -> { model | finished = True }
+    pos :: rest -> 
+      let 
+        distance = model.distance + 1
+        waypoint = nextWaypoint model.waypoint
+      in 
+        if pos == waypoint then 
+          { model | distance = 0, totalDistance = model.totalDistance + distance, waypoint = waypoint, program = rest }
+        else 
+          { model | distance = distance, waypoint = waypoint }
 
 updateTogglePlay : Model -> Model
 updateTogglePlay model = 
   if model.finished then 
     let 
-      m = initModel model.largeNumbers model.dataSource
+      m = initModel model.rearranged model.dataSource
     in 
       {m | paused = False }
   else 
     { model | paused = not model.paused }
 
-updateToggleLargeNumbers : Model -> Model
-updateToggleLargeNumbers model = 
-  let
-    largeNumbers = not model.largeNumbers
-  in
-    initModel largeNumbers model.dataSource
+updateToggleRearranged : Model -> Model
+updateToggleRearranged model = 
+  initModel (not model.rearranged) model.dataSource 
 
 updateDataSource : DataSource -> Model -> Model
 updateDataSource dataSource model = 
-  initModel model.largeNumbers dataSource 
+  initModel model.rearranged dataSource 
 
 update : Msg -> Model -> (Model, Cmd Msg)
 update msg model =
@@ -161,14 +197,14 @@ update msg model =
       (updateStep model, Cmd.none)
     Step ->
       (updateStep model, Cmd.none)
+    ToggleRearranged -> 
+      (updateToggleRearranged model, Cmd.none)
     TogglePlay -> 
       (updateTogglePlay model, Cmd.none)
     Faster -> 
       ({model | tickInterval = model.tickInterval / 2 }, Cmd.none)
     Slower -> 
       ({model | tickInterval = model.tickInterval * 2 }, Cmd.none)
-    ToggleLargeNumbers -> 
-      (updateToggleLargeNumbers model, Cmd.none)
     UseDataSource dataSource -> 
       (updateDataSource dataSource model, Cmd.none)
 
@@ -209,8 +245,8 @@ toCircleElements isFinished isCurrent angle colorChar =
     yStr = 160 * cyPos + 6.5 |> String.fromFloat
     cssClass = toCssClass colorChar
     cc = circle [ class cssClass, cx cxStr, cy cyStr, r "20", stroke "currentcolor", fill "currentcolor" ] []
-    txt = text_ [ x xStr, y yStr, fill "currentcolor" ] [ Html.text (String.fromChar colorChar) ]
-    basicCircles = [ cc, txt ]
+    -- txt = text_ [ x xStr, y yStr, fill "currentcolor" ] [ Html.text (String.fromChar colorChar) ]
+    basicCircles = [ cc ]
   in
     if isCurrent then 
       let 
@@ -225,50 +261,29 @@ toCircleElements isFinished isCurrent angle colorChar =
     else 
       basicCircles
 
-toCupsLoop : List Int -> Int -> Int -> Dict Int Int -> List Int 
-toCupsLoop acc curr ix links =
-  let 
-    next = lookup ix links
-  in 
-    if next == curr then List.reverse acc 
-    else if List.length acc > 9 then List.reverse acc
-    else toCupsLoop (next :: acc) curr next links 
-
-toCups : Int -> Dict Int Int -> List Int 
-toCups curr links = 
-  toCupsLoop [ curr ] curr curr links
-
-shiftRight : Int -> List Int -> List Int 
-shiftRight steps cups = 
-  let 
-    n = List.length cups - steps 
-    left = List.take n cups 
-    right = List.drop n cups 
-  in 
-    List.append right left  
-
-recreateCups : Int -> Int -> Dict Int Int -> List Int 
-recreateCups moveNumber curr links = 
-  let 
-    cups = toCups curr links 
-    steps = moveNumber |> modBy (Dict.size links)
-    moved = shiftRight steps cups 
-  in 
-    moved 
+toProgramCircleElements : List Char -> List (Html Msg)
+toProgramCircleElements program = 
+  case program of 
+    [] -> [] 
+    colorChar :: tail -> 
+      let 
+        cssClass = toCssClass colorChar
+        cc = circle [ class cssClass, cx "0", cy "0", r "20", stroke "currentcolor", fill "currentcolor" ] []
+      in 
+        [ cc ]
 
 toSvg : Model -> Html Msg
 toSvg model =
   let
-    -- x axis: cosine (90 - deg)
-    -- y axis: sine (90 - deg)
-    angles = [0,1,2,3,4,5]
-    -- roygbv
-    cups = [ 'r', 'o', 'y', 'g', 'b', 'v' ] 
+    waypoints = [ 'r', 'o', 'y', 'g', 'b', 'v' ] 
+    waypoint = model.waypoint
     circleElements = 
-      cups 
-      |> List.indexedMap (\i c -> toCircleElements model.finished (c == model.current) (toFloat (60 * i)) c)
+      waypoints 
+      |> List.indexedMap (\i wp -> toCircleElements model.finished (wp == waypoint) (toFloat (60 * i)) wp)
       |> List.concat
-    elements = circleElements
+    programElements = 
+      toProgramCircleElements model.program 
+    elements = programElements ++ circleElements
   in
     svg
       [ viewBox "-200 -200 400 400"
@@ -285,10 +300,13 @@ itemAt index list =
 view : Model -> Html Msg
 view model =
   let
-    cups = input |> String.toList |> List.map (String.fromChar) |> List.filterMap (String.toInt)
-    moveStr = if model.moveNumber > 0 then String.fromInt model.moveNumber else ""
-    dbgStr = ""
-
+    -- dbgStr = String.fromList model.program
+    dbgStr = model.debug
+    distanceStr = "Distance: " ++ String.fromInt (model.distance)
+    totalDistanceStr = "Distance: " ++ String.fromInt (model.totalDistance)
+    remainingPercentage = toFloat (100 * List.length model.program) / toFloat model.originalProgramLength
+    progress = 100 - round remainingPercentage
+    progressStr = "Progress: " ++ String.fromInt progress ++ "%"
     playButtonText = "Play"
     svgElement = toSvg model 
   in 
@@ -351,15 +369,27 @@ view model =
                 [ Html.Attributes.style "width" "80px", onClick Step ] 
                 [ Html.text "Step" ] 
             ] ]
-      -- , Html.tr 
-      --     []
-      --     [ Html.td 
-      --         [ Html.Attributes.align "center" ]
-      --         [ Html.input 
-      --           [ Html.Attributes.type_ "checkbox", onClick ToggleLargeNumbers, Html.Attributes.checked model.largeNumbers ] 
-      --           []
-      --         , Html.label [] [ Html.text " LargeNumbers" ]
-      --       ] ]
+      , Html.tr 
+          []
+          [ Html.td 
+              [ Html.Attributes.align "center" ]
+              [ Html.input 
+                [ Html.Attributes.type_ "checkbox", onClick ToggleRearranged, Html.Attributes.checked model.rearranged ] 
+                []
+              , Html.label [] [ Html.text " Rearranged" ]
+            ] ]
+      , Html.tr 
+          []
+          [ Html.td 
+              [ Html.Attributes.align "center"
+              , Html.Attributes.style "font-family" "Courier New"
+              , Html.Attributes.style "font-size" "16px"
+              , Html.Attributes.style "padding-top" "10px" ] 
+              [ 
+                -- Html.div [] [ Html.text distanceStr ]
+                Html.div [] [ Html.text totalDistanceStr ]
+              , Html.div [] [ Html.text progressStr ]
+              ] ]
       , Html.tr 
           []
           [ Html.td 
@@ -378,7 +408,6 @@ view model =
               , Html.Attributes.style "font-size" "24px"
               , Html.Attributes.style "padding" "0px" ] 
               [ 
-                Html.div [] [ Html.text moveStr ]
-              , Html.div [] [ Html.text dbgStr ]
+                Html.div [] [ Html.text dbgStr ]
               ] ] 
               ]
