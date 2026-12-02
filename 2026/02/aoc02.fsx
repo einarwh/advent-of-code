@@ -1,16 +1,7 @@
 // Advent of Code 2026. Day 02: Fulminating Farmland.
 // dotnet fsi aoc02.fsx
 
-open System
 open System.IO
-
-let rec cycle letters = 
-    seq { 
-        yield! letters
-        yield! cycle letters 
-    }
-
-let waypoints = cycle ['r'; 'o'; 'y'; 'g'; 'b'; 'v']
 
 let distance position instruction = 
     match position, instruction with 
@@ -58,6 +49,32 @@ let distance position instruction =
 
     | _ -> failwith "?"
 
+let next instruction = 
+    match instruction with 
+    | 'r' -> 'v'
+    | 'o' -> 'r'
+    | 'y' -> 'o'
+    | 'g' -> 'y'
+    | 'b' -> 'g'
+    | 'v' -> 'b'
+    | _ -> failwith "?"
+
+let rearrange (program : char list) = 
+    let rec loop (acc : char list) (current : char) (lookup : Map<char, int>) = 
+        if Map.isEmpty lookup then 
+            acc 
+        else 
+            match Map.tryFind current lookup with 
+            | Some count -> 
+                let acc' = acc @ List.replicate count current 
+                let lookup' = Map.remove current lookup
+                loop acc' (next current) lookup'
+            | None -> 
+                loop acc (next current) lookup
+    let counted = program |> List.countBy id 
+    let lookup = counted |> Map.ofList 
+    loop [] 'r' lookup
+
 let travel program = 
     let rec loop (total : int) (current : char) (p : char list) = 
         match p with 
@@ -68,11 +85,8 @@ let travel program =
     loop 0 'r' program
 
 let run fileName = 
-    let program = File.ReadAllText(fileName).Trim()
-    program |> Seq.toList |> travel |> printfn "%d"
- 
-run "sample.txt"
-run "sample2.txt"
-run "sample3.txt"
-run "sample4.txt"
+    let program = File.ReadAllText(fileName).Trim() |> Seq.toList 
+    program |> travel |> printfn "%d"
+    program |> rearrange |> travel |> printfn "%d"
+
 run "input.txt"
