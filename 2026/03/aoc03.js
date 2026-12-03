@@ -6077,14 +6077,16 @@ var $elm$svg$Svg$Attributes$stroke = _VirtualDom_attribute('stroke');
 var $elm$svg$Svg$Attributes$strokeWidth = _VirtualDom_attribute('stroke-width');
 var $author$project$Main$toSquareElements = F3(
 	function (scale, color, square) {
-		var swStr = $elm$core$String$fromInt((scale / 10) | 0);
+		var strokeWidthValue = (scale / 10) | 0;
+		var swStr = $elm$core$String$fromInt(strokeWidthValue);
+		var halfStrokeWidthValue = (strokeWidthValue / 2) | 0;
 		var half = (scale / 2) | 0;
 		var pointList = A2(
 			$elm$core$List$map,
 			function (_v0) {
 				var x = _v0.a;
 				var y = _v0.b;
-				return _Utils_Tuple2(x * scale, (y * scale) + half);
+				return _Utils_Tuple2(x * scale, ((y * scale) + half) + halfStrokeWidthValue);
 			},
 			square);
 		var pointStr = A2(

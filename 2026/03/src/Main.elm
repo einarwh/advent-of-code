@@ -347,8 +347,10 @@ toSquareElements : Int -> String -> Square -> List (Html Msg)
 toSquareElements scale color square =
   let
     half = scale // 2
-    swStr = String.fromInt (scale // 10)
-    pointList = square |> List.map (\(x, y) -> (x * scale, y * scale + half))
+    strokeWidthValue = scale // 10
+    halfStrokeWidthValue = strokeWidthValue // 2
+    swStr = String.fromInt strokeWidthValue
+    pointList = square |> List.map (\(x, y) -> (x * scale, y * scale + half + halfStrokeWidthValue))
     pointStr = pointList |> List.map pointToStr |> String.join " "
     squareElement = polygon [ points pointStr, stroke color, strokeWidth swStr, fill "none" ] []
   in
