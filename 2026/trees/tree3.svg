@@ -1,0 +1,8 @@
+<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://w3.org">
+  <!-- Trunk -->
+  <rect x="6" y="13" width="4" height="3" fill="#6D4C41" />
+  
+  <!-- Tree layers -->
+  <polygon points="8,6 2,13 14,13" fill="#1B5E20" />
+  <polygon points="8,1 4,8 12,8" fill="#2E7D32" />
+</svg>

@@ -1,0 +1,16 @@
+<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://w3.org">
+  <!-- Stamme -->
+  <rect x="6" y="13" width="4" height="3" fill="#6D4C41" />
+  
+  <!-- Grener -->
+  <polygon points="8,7 2,13 14,13" fill="#1B5E20" />
+  <polygon points="8,4 4,9 12,9" fill="#2E7D32" />
+  
+  <!-- Toppstjerne -->
+  <rect x="7" y="1" width="2" height="2" fill="#FFD54F" />
+  
+  <!-- Julekuler (1x1 piksler for skarphet) -->
+  <rect x="6" y="7" width="1" height="1" fill="#E53935" />
+  <rect x="10" y="10" width="1" height="1" fill="#FFD54F" />
+  <rect x="5" y="11" width="1" height="1" fill="#29B6F6" />
+</svg>
