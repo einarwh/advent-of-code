@@ -251,39 +251,10 @@ type Msg =
   | ToggleRotation
   | UseDataSource DataSource
 
-getNestedPositions : Int -> Int -> List (List Pos)
-getNestedPositions width height =
-  let
-    ys = List.range 0 (height - 1)
-    xs = List.range 0 (width - 1)
-  in
-    ys |> List.map (\y -> xs |> List.map (\x -> (x, y)))
-
 updateClear : Model -> Model
 updateClear model =
   initModel model.allowRotation model.dataSource
 
-updateStep : Model -> Model
-updateStep model = model
-
--- let checkSquare (g : bool[,]) (x0 : int, y0 : int) (x1 : int, y1 : int) = 
---     let dx = x1 - x0 
---     let dy = y1 - y0 
---     let x2, y2 = x1 - dy, y1 + dx 
---     let x3, y3 = x2 - dx, y2 - dy 
---     let checks = 
---         [
---             Grid.tryGet g (x0, y0) 
---             Grid.tryGet g (x1, y1) 
---             Grid.tryGet g (x2, y2) 
---             Grid.tryGet g (x3, y3) 
---         ] 
---         |> List.map (Option.defaultValue false)
---     if checks |> List.forall id then 
---         Some [ (x0, y0); (x1, y1); (x2, y2); (x3, y3) ]
---     else 
---         None
-    
 checkSquare : Set Pos -> Pos -> Pos -> Maybe Square 
 checkSquare treeSet (x0, y0) (x1, y1) = 
   let
@@ -354,17 +325,6 @@ subscriptions _ = Sub.none
 
 -- VIEW
 
-toCharElement : Set Pos -> Pos -> Html Msg
-toCharElement robotSet (x, y) =
-  Html.text (if Set.member (x, y) robotSet then "#" else ".")
-
-toStyledCharElement : Set Pos -> Pos -> Html Msg
-toStyledCharElement robotSet (x, y) =
-  if Set.member (x, y) robotSet then
-    Html.text "#"
-  else
-    Html.span [Html.Attributes.class "draw-empty adaptive" ] [ Html.text "." ]
-
 pointToStr : Pos -> String
 pointToStr (x, y) =
   String.fromInt x ++ "," ++ String.fromInt y
@@ -377,11 +337,11 @@ toTreeElements scale color (x, y) =
     xLeft = xx - scale // 3
     xRight = xx + scale // 3
     yBot = yy + scale 
-    pointsMid = [(xx, yy), (xLeft,yBot), (xRight,yBot)]
-    pointListMid = pointsMid |> List.map pointToStr |> String.join " "
-    pMid = polygon [ points pointListMid, fill color ] []
+    pointList = [(xx, yy), (xLeft,yBot), (xRight,yBot)]
+    pointStr = pointList |> List.map pointToStr |> String.join " "
+    treeElement = polygon [ points pointStr, fill color ] []
   in
-    [pMid]
+    [ treeElement ]
 
 toSquareElements : Int -> String -> Square -> List (Html Msg)
 toSquareElements scale color square =
@@ -438,9 +398,6 @@ view model =
         List.length model.squares |> String.fromInt 
       else 
         "?"
-
-    xRange = List.range 0 (model.width - 1)
-    yRange = List.range 0 (model.height - 1)
     svgElement = toSvg model
     elements = [ svgElement ]
   in
