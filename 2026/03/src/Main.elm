@@ -32,6 +32,7 @@ type alias Model =
   , naturalTrees : List Pos
   , artificialTrees : List Pos
   , squares : List Square
+  , solved : Bool
   , allowRotation : Bool 
   , width : Int
   , height : Int
@@ -235,6 +236,7 @@ initModel allowRotation dataSource =
     , height = numberOfRows
     , dataSource = dataSource
     , allowRotation = allowRotation
+    , solved = False
     , debug = "" }
 
 init : () -> (Model, Cmd Msg)
@@ -264,9 +266,60 @@ updateClear model =
 updateStep : Model -> Model
 updateStep model = model
 
+-- let checkSquare (g : bool[,]) (x0 : int, y0 : int) (x1 : int, y1 : int) = 
+--     let dx = x1 - x0 
+--     let dy = y1 - y0 
+--     let x2, y2 = x1 - dy, y1 + dx 
+--     let x3, y3 = x2 - dx, y2 - dy 
+--     let checks = 
+--         [
+--             Grid.tryGet g (x0, y0) 
+--             Grid.tryGet g (x1, y1) 
+--             Grid.tryGet g (x2, y2) 
+--             Grid.tryGet g (x3, y3) 
+--         ] 
+--         |> List.map (Option.defaultValue false)
+--     if checks |> List.forall id then 
+--         Some [ (x0, y0); (x1, y1); (x2, y2); (x3, y3) ]
+--     else 
+--         None
+    
+checkSquare : Set Pos -> Pos -> Pos -> Maybe Square 
+checkSquare treeSet (x0, y0) (x1, y1) = 
+  let
+    dx = x1 - x0 
+    dy = y1 - y0 
+    (x2, y2) = ((x1 - dy), (y1 + dx))
+    (x3, y3) = ((x2 - dx), (y2 - dy))
+    positions = [(x0, y0), (x1, y1), (x2, y2), (x3, y3)] 
+    isSquare = positions |> List.all (\p -> Set.member p treeSet)
+  in
+    if isSquare then Just positions else Nothing 
+
+getSquares : Int -> Int -> Bool -> Set Pos -> Pos -> List Square
+getSquares width height allowRotations treeSet (x, y) = 
+  let
+    xs = List.range (x + 1) (width - 1)
+    ys = if allowRotations then List.range y (height - 1) else [y]
+    candidates = 
+      ys 
+      |> List.concatMap (\yy -> xs |> List.map (\xx -> (xx, yy)))
+      |> List.filter (\pos -> Set.member pos treeSet) 
+  in
+    candidates |> List.filterMap (checkSquare treeSet (x, y))
+  
 updateSolve : Model -> Model
 updateSolve model = 
-  model 
+  let
+    treeSet = model.unclassifiedTrees
+    treeList = treeSet |> Set.toList 
+    squares = treeList |> List.concatMap (getSquares model.width model.height model.allowRotation treeSet)
+    artificialTreeSet = squares |> List.concat |> Set.fromList
+    naturalTreeSet = Set.diff treeSet artificialTreeSet
+    artificialTrees = artificialTreeSet |> Set.toList 
+    naturalTrees = naturalTreeSet |> Set.toList 
+  in
+    { model | squares = squares, unclassifiedTrees = Set.empty, artificialTrees = artificialTrees, naturalTrees = naturalTrees, solved = True } 
 
 updateDataSource : DataSource -> Model -> Model
 updateDataSource dataSource model =
@@ -310,8 +363,8 @@ pointToStr : Pos -> String
 pointToStr (x, y) =
   String.fromInt x ++ "," ++ String.fromInt y
 
-toTreeElement : Int -> String -> Pos -> List (Html Msg)
-toTreeElement scale color (x, y) =
+toTreeElements : Int -> String -> Pos -> List (Html Msg)
+toTreeElements scale color (x, y) =
   let
     xx = scale * x
     yy = scale * y
@@ -323,6 +376,17 @@ toTreeElement scale color (x, y) =
     pMid = polygon [ points pointListMid, fill color ] []
   in
     [pMid]
+
+toSquareElements : Int -> String -> Square -> List (Html Msg)
+toSquareElements scale color square =
+  let
+    half = scale // 2
+    swStr = String.fromInt (scale // 10)
+    pointList = square |> List.map (\(x, y) -> (x * scale, y * scale + half))
+    pointStr = pointList |> List.map pointToStr |> String.join " "
+    squareElement = polygon [ points pointStr, stroke color, strokeWidth swStr, fill "none" ] []
+  in
+    [ squareElement ]  
 
 toViewBoxString : Int -> String
 toViewBoxString scale = 
@@ -337,8 +401,11 @@ toSvg : Model -> Html Msg
 toSvg model =
   let
     scale = 10 * 141 // model.width
-    treeElements = model.unclassifiedTrees |> Set.toList |> List.concatMap (toTreeElement scale "#969696")
-    elements = treeElements
+    squareElements = model.squares |> List.concatMap (toSquareElements scale "#969696")
+    unclassifiedTreeElements = model.unclassifiedTrees |> Set.toList |> List.concatMap (toTreeElements scale "#969696")
+    naturalTreeElements = model.naturalTrees |> List.concatMap (toTreeElements scale "#0bab00")
+    artificialTreeElements = model.artificialTrees |> List.concatMap (toTreeElements scale "#ff75e3")
+    elements = squareElements ++ unclassifiedTreeElements ++ artificialTreeElements ++ naturalTreeElements
     viewBoxStr = toViewBoxString scale 
   in
     svg
@@ -360,6 +427,11 @@ view model =
 
     scale = 10 * 141 // model.width
     dbgStr = "scale " ++ String.fromInt scale
+    answerStr = 
+      if model.solved then 
+        List.length model.squares |> String.fromInt 
+      else 
+        "?"
 
     xRange = List.range 0 (model.width - 1)
     yRange = List.range 0 (model.height - 1)
@@ -436,8 +508,8 @@ view model =
               , Html.Attributes.style "font-family" "Courier New"
               , Html.Attributes.style "font-size" "24px" ]
               [
-                Html.div [] [ Html.text "?" ]
-              , Html.div [] [ Html.text dbgStr ]
+                Html.div [] [ Html.text answerStr ]
+              -- , Html.div [] [ Html.text dbgStr ]
               ] ]
       , Html.tr
           []
