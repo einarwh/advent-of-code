@@ -16,17 +16,10 @@ module Grid =
             None
         else
             Some (get grid (x, y))
-    let set (grid : bool[,]) (x, y) value =
-        Array2D.set grid y x value
     let getPositions (grid : bool[,]) =
         let w = width grid
         let h = height grid
         [for x in [0..w-1] do for y in [0..h-1] -> (x, y)]
-    let getNeighbours (grid : bool[,]) (x, y) =
-        let positions = [(x-1, y-1); (x, y-1); (x+1, y-1); (x-1,y); (x+1,y); (x-1, y+1); (x, y+1); (x+1, y+1)]
-        positions |> List.choose (tryGet grid)
-    let getRollCount (grid : bool[,]) (x, y) =
-        getNeighbours grid (x, y) |> List.filter id |> List.length
     let fromNestedList (lst : bool list list) =
         let width = lst |> List.head |> List.length
         let height = lst |> List.length
@@ -37,16 +30,7 @@ let readLines =
     >> Array.filter (fun line -> line <> String.Empty)
     >> Array.toList
 
-let checkSquare (g : bool[,]) (xLeft : int, yTop : int) (distance: int) = 
-    let xRight = xLeft + distance 
-    let yBottom = yTop + distance 
-    Grid.get g (xLeft, yTop)
-    && Grid.get g (xLeft, yBottom) 
-    && Grid.get g (xRight, yTop) 
-    && Grid.get g (xRight, yBottom)  
-
-let checkSquareRotated (g : bool[,]) (x0 : int, y0 : int) (x1 : int, y1 : int) = 
-    // printfn "check: %A %A" (x0, y0) (x1, y1)
+let checkSquare (g : bool[,]) (x0 : int, y0 : int) (x1 : int, y1 : int) = 
     let dx = x1 - x0 
     let dy = y1 - y0 
     let x2, y2 = x1 - dy, y1 + dx 
@@ -59,63 +43,35 @@ let checkSquareRotated (g : bool[,]) (x0 : int, y0 : int) (x1 : int, y1 : int) =
             Grid.tryGet g (x3, y3) 
         ] 
         |> List.map (Option.defaultValue false)
-    let isSquare = checks |> List.forall id
-    if isSquare then 
+    if checks |> List.forall id then 
         Some [ (x0, y0); (x1, y1); (x2, y2); (x3, y3) ]
     else 
         None
     
-let getSquaresPos (g : bool[,]) (x, y) : int = 
-    // printfn "%A" (x, y)
+let getSquares (allowRotations : bool) (g : bool[,]) (x, y) : int = 
     if Grid.get g (x, y) then 
-        let w = Grid.width g
-        let h = Grid.height g 
-        let xCount = w - (x + 1)
-        let yCount = h - (y + 1)
-        let count = min xCount yCount
-        let range = [1 .. count] 
-        let squares = range |> List.filter (checkSquare g (x, y)) |> List.length
-        squares
-    else 
-        0
-
-let getSquaresRotated (g : bool[,]) (x, y) : int = 
-    if Grid.get g (x, y) then 
-        // printfn "%A" (x, y)
         let w = Grid.width g
         let h = Grid.height g 
         let xs = [ x + 1 .. w - 1 ]
-        let ys = [ y .. h - 1 ]
+        let ys = 
+            if allowRotations then [ y .. h - 1 ] else [ y .. y ]
         let candidates = 
             [for x in xs do for y in ys -> (x, y)]
             |> List.choose (fun p -> if Grid.get g p then Some p else None)
         let squares = 
-            candidates |> List.choose (checkSquareRotated g (x, y))
-        // printfn "%A" squares
+            candidates |> List.choose (checkSquare g (x, y))
         squares |> List.length
     else 
         0
+
+let solve allowRotations grid = 
+    grid |> Grid.getPositions |> List.map (getSquares allowRotations grid) |> List.sum
 
 let run fileName = 
     let lines = readLines fileName
     let grid =
         lines |> List.map (fun s -> s |> Seq.toList |> List.map (fun ch -> ch = '#')) |> Grid.fromNestedList
-    let positions = 
-        Grid.getPositions grid 
-    // let squareCounts = 
-    //     positions |> List.map (getSquaresPos grid) |> List.sum 
-    // squareCounts |> printfn "%A"
-    let sqs = 
-        positions |> List.map (getSquaresRotated grid) |> List.sum
-    sqs |> printfn "%A"
-    0
+    grid |> solve false |> printfn "%d"
+    grid |> solve true |> printfn "%d"
 
-run "sample-rot-1a.txt"
-run "sample-rot-1b.txt"
-run "sample-rot-1c.txt"
-run "sample-rot-1d.txt"
-run "sample-rot-5.txt"
-run "sample-rot-6a.txt"
-run "sample-rot-6b.txt"
-run "sample-rot-196.txt"
 run "input.txt"
