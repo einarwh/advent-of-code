@@ -4260,7 +4260,7 @@ function _Browser_getViewport()
 			aq: _Browser_window.pageXOffset,
 			ar: _Browser_window.pageYOffset,
 			A: _Browser_doc.documentElement.clientWidth,
-			K: _Browser_doc.documentElement.clientHeight
+			L: _Browser_doc.documentElement.clientHeight
 		}
 	};
 }
@@ -4271,7 +4271,7 @@ function _Browser_getScene()
 	var elem = _Browser_doc.documentElement;
 	return {
 		A: Math.max(body.scrollWidth, body.offsetWidth, elem.scrollWidth, elem.offsetWidth, elem.clientWidth),
-		K: Math.max(body.scrollHeight, body.offsetHeight, elem.scrollHeight, elem.offsetHeight, elem.clientHeight)
+		L: Math.max(body.scrollHeight, body.offsetHeight, elem.scrollHeight, elem.offsetHeight, elem.clientHeight)
 	};
 }
 
@@ -4296,13 +4296,13 @@ function _Browser_getViewportOf(id)
 		return {
 			am: {
 				A: node.scrollWidth,
-				K: node.scrollHeight
+				L: node.scrollHeight
 			},
 			ap: {
 				aq: node.scrollLeft,
 				ar: node.scrollTop,
 				A: node.clientWidth,
-				K: node.clientHeight
+				L: node.clientHeight
 			}
 		};
 	});
@@ -4337,13 +4337,13 @@ function _Browser_getElement(id)
 				aq: x,
 				ar: y,
 				A: _Browser_doc.documentElement.clientWidth,
-				K: _Browser_doc.documentElement.clientHeight
+				L: _Browser_doc.documentElement.clientHeight
 			},
 			ax: {
 				aq: x + rect.left,
 				ar: y + rect.top,
 				A: rect.width,
-				K: rect.height
+				L: rect.height
 			}
 		};
 	});
@@ -5377,7 +5377,7 @@ var $author$project$Main$initModel = F2(
 						}),
 					rows)));
 		var trees = $elm$core$Set$fromList(treeList);
-		return {s: allowRotation, J: _List_Nil, o: dataSource, W: '', K: numberOfRows, L: _List_Nil, M: false, D: _List_Nil, H: trees, A: numberOfCols};
+		return {s: allowRotation, K: _List_Nil, o: dataSource, W: '', L: numberOfRows, M: _List_Nil, D: false, E: _List_Nil, I: trees, A: numberOfCols};
 	});
 var $elm$core$Platform$Cmd$batch = _Platform_batch;
 var $elm$core$Platform$Cmd$none = $elm$core$Platform$Cmd$batch(_List_Nil);
@@ -5957,12 +5957,12 @@ var $author$project$Main$getSquares = F5(
 				_Utils_Tuple2(x, y)),
 			candidates);
 	});
-var $author$project$Main$updateSolve = function (model) {
-	var treeSet = model.H;
+var $author$project$Main$actuallyUpdateSolve = function (model) {
+	var treeSet = model.I;
 	var treeList = $elm$core$Set$toList(treeSet);
 	var squares = A2(
 		$elm$core$List$concatMap,
-		A4($author$project$Main$getSquares, model.A, model.K, model.s, treeSet),
+		A4($author$project$Main$getSquares, model.A, model.L, model.s, treeSet),
 		treeList);
 	var artificialTreeSet = $elm$core$Set$fromList(
 		$elm$core$List$concat(squares));
@@ -5971,7 +5971,10 @@ var $author$project$Main$updateSolve = function (model) {
 	var naturalTrees = $elm$core$Set$toList(naturalTreeSet);
 	return _Utils_update(
 		model,
-		{J: artificialTrees, L: naturalTrees, M: true, D: squares, H: $elm$core$Set$empty});
+		{K: artificialTrees, M: naturalTrees, D: true, E: squares, I: $elm$core$Set$empty});
+};
+var $author$project$Main$updateSolve = function (model) {
+	return model.D ? model : $author$project$Main$actuallyUpdateSolve(model);
 };
 var $author$project$Main$updateToggleRotation = function (model) {
 	return A2($author$project$Main$initModel, !model.s, model.o);
@@ -6151,20 +6154,20 @@ var $author$project$Main$toSvg = function (model) {
 	var squareElements = A2(
 		$elm$core$List$concatMap,
 		A2($author$project$Main$toSquareElements, scale, '#969696'),
-		model.D);
+		model.E);
 	var unclassifiedTreeElements = A2(
 		$elm$core$List$concatMap,
 		A2($author$project$Main$toTreeElements, scale, '#969696'),
-		$elm$core$Set$toList(model.H));
+		$elm$core$Set$toList(model.I));
 	var viewBoxStr = $author$project$Main$toViewBoxString(scale);
 	var naturalTreeElements = A2(
 		$elm$core$List$concatMap,
 		A2($author$project$Main$toTreeElements, scale, '#0bab00'),
-		model.L);
+		model.M);
 	var artificialTreeElements = A2(
 		$elm$core$List$concatMap,
 		A2($author$project$Main$toTreeElements, scale, '#ff75e3'),
-		model.J);
+		model.K);
 	var elements = _Utils_ap(
 		squareElements,
 		_Utils_ap(
@@ -6184,7 +6187,7 @@ var $author$project$Main$toSvg = function (model) {
 var $elm$html$Html$tr = _VirtualDom_node('tr');
 var $elm$html$Html$Attributes$type_ = $elm$html$Html$Attributes$stringProperty('type');
 var $author$project$Main$view = function (model) {
-	var yRange = A2($elm$core$List$range, 0, model.K - 1);
+	var yRange = A2($elm$core$List$range, 0, model.L - 1);
 	var xRange = A2($elm$core$List$range, 0, model.A - 1);
 	var textFontSize = function () {
 		var _v0 = model.o;
@@ -6202,8 +6205,8 @@ var $author$project$Main$view = function (model) {
 	var elements = _List_fromArray(
 		[svgElement]);
 	var dbgStr = 'scale ' + $elm$core$String$fromInt(scale);
-	var answerStr = model.M ? $elm$core$String$fromInt(
-		$elm$core$List$length(model.D)) : '?';
+	var answerStr = model.D ? $elm$core$String$fromInt(
+		$elm$core$List$length(model.E)) : '?';
 	return A2(
 		$elm$html$Html$table,
 		_List_fromArray(

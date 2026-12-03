@@ -307,9 +307,9 @@ getSquares width height allowRotations treeSet (x, y) =
       |> List.filter (\pos -> Set.member pos treeSet) 
   in
     candidates |> List.filterMap (checkSquare treeSet (x, y))
-  
-updateSolve : Model -> Model
-updateSolve model = 
+
+actuallyUpdateSolve : Model -> Model
+actuallyUpdateSolve model = 
   let
     treeSet = model.unclassifiedTrees
     treeList = treeSet |> Set.toList 
@@ -320,6 +320,12 @@ updateSolve model =
     naturalTrees = naturalTreeSet |> Set.toList 
   in
     { model | squares = squares, unclassifiedTrees = Set.empty, artificialTrees = artificialTrees, naturalTrees = naturalTrees, solved = True } 
+
+updateSolve : Model -> Model
+updateSolve model = 
+  if model.solved then model 
+  else 
+    actuallyUpdateSolve model 
 
 updateDataSource : DataSource -> Model -> Model
 updateDataSource dataSource model =
