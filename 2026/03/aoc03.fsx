@@ -45,14 +45,26 @@ let checkSquare (g : bool[,]) (xLeft : int, yTop : int) (distance: int) =
     && Grid.get g (xRight, yTop) 
     && Grid.get g (xRight, yBottom)  
 
-let checkSquareRotated (g : bool[,]) (xLeft : int, yTop : int) (distance: int) = 
-    let xRight = xLeft + distance 
-    let yBottom = yTop + distance 
-    Grid.get g (xLeft, yTop)
-    && Grid.get g (xLeft, yBottom) 
-    && Grid.get g (xRight, yTop) 
-    && Grid.get g (xRight, yBottom)  
-
+let checkSquareRotated (g : bool[,]) (x0 : int, y0 : int) (x1 : int, y1 : int) = 
+    // printfn "check: %A %A" (x0, y0) (x1, y1)
+    let dx = x1 - x0 
+    let dy = y1 - y0 
+    let x2, y2 = x1 - dy, y1 + dx 
+    let x3, y3 = x2 - dx, y2 - dy 
+    let checks = 
+        [
+            Grid.tryGet g (x0, y0) 
+            Grid.tryGet g (x1, y1) 
+            Grid.tryGet g (x2, y2) 
+            Grid.tryGet g (x3, y3) 
+        ] 
+        |> List.map (Option.defaultValue false)
+    let isSquare = checks |> List.forall id
+    if isSquare then 
+        Some [ (x0, y0); (x1, y1); (x2, y2); (x3, y3) ]
+    else 
+        None
+    
 let getSquaresPos (g : bool[,]) (x, y) : int = 
     // printfn "%A" (x, y)
     if Grid.get g (x, y) then 
@@ -68,16 +80,19 @@ let getSquaresPos (g : bool[,]) (x, y) : int =
         0
 
 let getSquaresRotated (g : bool[,]) (x, y) : int = 
-    // printfn "%A" (x, y)
     if Grid.get g (x, y) then 
+        // printfn "%A" (x, y)
         let w = Grid.width g
         let h = Grid.height g 
-        let xCount = w - (x + 1)
-        let yCount = h - (y + 1)
-        let count = min xCount yCount
-        let range = [1 .. count] 
-        let squares = range |> List.filter (checkSquare g (x, y)) |> List.length
-        squares
+        let xs = [ x + 1 .. w - 1 ]
+        let ys = [ y .. h - 1 ]
+        let candidates = 
+            [for x in xs do for y in ys -> (x, y)]
+            |> List.choose (fun p -> if Grid.get g p then Some p else None)
+        let squares = 
+            candidates |> List.choose (checkSquareRotated g (x, y))
+        // printfn "%A" squares
+        squares |> List.length
     else 
         0
 
@@ -87,9 +102,20 @@ let run fileName =
         lines |> List.map (fun s -> s |> Seq.toList |> List.map (fun ch -> ch = '#')) |> Grid.fromNestedList
     let positions = 
         Grid.getPositions grid 
-    let squareCounts = 
-        positions |> List.map (getSquaresPos grid) |> List.sum 
-    squareCounts |> printfn "%A"
+    // let squareCounts = 
+    //     positions |> List.map (getSquaresPos grid) |> List.sum 
+    // squareCounts |> printfn "%A"
+    let sqs = 
+        positions |> List.map (getSquaresRotated grid) |> List.sum
+    sqs |> printfn "%A"
     0
 
+run "sample-rot-1a.txt"
+run "sample-rot-1b.txt"
+run "sample-rot-1c.txt"
+run "sample-rot-1d.txt"
+run "sample-rot-5.txt"
+run "sample-rot-6a.txt"
+run "sample-rot-6b.txt"
+run "sample-rot-196.txt"
 run "input.txt"
