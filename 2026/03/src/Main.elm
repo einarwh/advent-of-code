@@ -1,17 +1,14 @@
 module Main exposing (..)
- 
-{- Advent of Code 2026 | Day 3: Foggy Forest -} 
 
-import Browser 
+{- Advent of Code 2026 | Day 3: Foggy Forest -}
+
+import Browser
 import Html exposing (Html)
 import Html.Attributes
 import Html.Events exposing (onClick)
-import Html exposing (text)
 import Set exposing (Set)
-import Time
-
-defaultTickInterval : Float
-defaultTickInterval = 100
+import Svg exposing (..)
+import Svg.Attributes exposing (..)
 
 -- MAIN
 
@@ -24,23 +21,21 @@ main =
 
 -- MODEL
 
-type DataSource = Input | Sample1 | Sample2 
+type DataSource = Input | Sample1 | Sample2
 
 type alias Pos = (Int, Int)
 
-type alias Square = List Pos 
+type alias Square = List Pos
 
-type alias Model = 
+type alias Model =
   { unclassifiedTrees : Set Pos
-  , naturalTrees : List Pos 
-  , artificialTrees : List Pos 
+  , naturalTrees : List Pos
+  , artificialTrees : List Pos
   , squares : List Square
-  , width : Int 
-  , height : Int 
+  , allowRotation : Bool 
+  , width : Int
+  , height : Int
   , dataSource : DataSource
-  , paused : Bool 
-  , finished : Bool 
-  , tickInterval : Float 
   , debug : String }
 
 sample1 : String
@@ -202,268 +197,256 @@ input = """.....#...................................#................##.........
 ................................................#..............................................#...#........#.......#.......#................
 ...........................................#.........................#.............................#............#...............#..#........."""
 
-parsePos : String -> Maybe Pos 
-parsePos s = 
-  case String.split "=" s of 
-    [_, s0] -> 
-      case String.split "," s0 of 
-        [a, b] -> 
-          case (String.toInt a, String.toInt b) of 
+parsePos : String -> Maybe Pos
+parsePos s =
+  case String.split "=" s of
+    [_, s0] ->
+      case String.split "," s0 of
+        [a, b] ->
+          case (String.toInt a, String.toInt b) of
             (Just x, Just y) -> Just (x, y)
-            _ -> Nothing 
-        _ -> Nothing 
+            _ -> Nothing
+        _ -> Nothing
     _ -> Nothing
 
-initModel : DataSource -> Model 
-initModel dataSource = 
-  let 
-    data = 
-      case dataSource of 
-        Sample1 -> sample1 
+initModel : Bool -> DataSource -> Model
+initModel allowRotation dataSource =
+  let
+    data =
+      case dataSource of
+        Sample1 -> sample1
         Sample2 -> sample2
-        Input -> input 
+        Input -> input
     rows = data |> String.split "\n"
-    numberOfRows = rows |> List.length 
-    numberOfCols = rows |> List.head |> Maybe.withDefault "?" |> String.length 
-    treeList = 
-      rows 
+    numberOfRows = rows |> List.length
+    numberOfCols = rows |> List.head |> Maybe.withDefault "?" |> String.length
+    treeList =
+      rows
       |> List.indexedMap (\y s -> s |> String.toList |> List.indexedMap (\x ch -> if ch == '#' then Just (x, y) else Nothing))
-      |> List.concat 
-      |> List.filterMap (\it -> it) 
-    trees = treeList |> Set.fromList 
-  in 
+      |> List.concat
+      |> List.filterMap (\it -> it)
+    trees = treeList |> Set.fromList
+  in
     { unclassifiedTrees = trees
     , naturalTrees = []
     , artificialTrees = []
     , squares = []
-    , width = numberOfCols 
-    , height = numberOfRows 
+    , width = numberOfCols
+    , height = numberOfRows
     , dataSource = dataSource
-    , paused = True
-    , finished = False 
-    , tickInterval = defaultTickInterval
+    , allowRotation = allowRotation
     , debug = "" }
 
 init : () -> (Model, Cmd Msg)
 init _ =
-  (initModel Input, Cmd.none)
+  (initModel False Input, Cmd.none)
 
 -- UPDATE
 
-type Msg = 
-  Tick 
-  | Step 
-  | TogglePlay 
-  | Faster 
-  | Slower 
-  | Clear 
-  | UseDataSource DataSource 
+type Msg =
+  Solve
+  | Clear
+  | ToggleRotation
+  | UseDataSource DataSource
 
 getNestedPositions : Int -> Int -> List (List Pos)
-getNestedPositions width height = 
+getNestedPositions width height =
   let
     ys = List.range 0 (height - 1)
     xs = List.range 0 (width - 1)
-  in 
+  in
     ys |> List.map (\y -> xs |> List.map (\x -> (x, y)))
 
 updateClear : Model -> Model
-updateClear model = 
-  initModel model.dataSource 
+updateClear model =
+  initModel model.allowRotation model.dataSource
 
 updateStep : Model -> Model
-updateStep model = model 
+updateStep model = model
 
-updateTogglePlay : Model -> Model
-updateTogglePlay model = 
-  { model | paused = not model.paused }
+updateSolve : Model -> Model
+updateSolve model = 
+  model 
 
 updateDataSource : DataSource -> Model -> Model
-updateDataSource dataSource model = 
-  initModel dataSource  
+updateDataSource dataSource model =
+  initModel model.allowRotation dataSource
+
+updateToggleRotation : Model -> Model
+updateToggleRotation model = 
+  initModel (not model.allowRotation) model.dataSource 
 
 update : Msg -> Model -> (Model, Cmd Msg)
 update msg model =
   case msg of
-    Clear -> 
+    Clear ->
       (updateClear model, Cmd.none)
-    Tick ->
-      (updateStep model, Cmd.none)
-    Step ->
-      (updateStep model, Cmd.none)
-    Faster -> 
-      ({model | tickInterval = model.tickInterval / 2 }, Cmd.none)
-    Slower -> 
-      ({model | tickInterval = model.tickInterval * 2 }, Cmd.none)
-    TogglePlay -> 
-      (updateTogglePlay model, Cmd.none)
-    UseDataSource dataSource -> 
+    Solve ->
+      (updateSolve model, Cmd.none)
+    ToggleRotation ->
+      (updateToggleRotation model, Cmd.none)
+    UseDataSource dataSource ->
       (updateDataSource dataSource model, Cmd.none)
 
 -- SUBSCRIPTIONS
 
 subscriptions : Model -> Sub Msg
-subscriptions model =
-  let 
-    tickSub = if model.paused || model.finished then Sub.none else Time.every model.tickInterval (\_ -> Tick)
-  in 
-    tickSub
+subscriptions _ = Sub.none
 
 -- VIEW
 
-toCharElement : Set Pos -> Pos -> Html Msg 
-toCharElement robotSet (x, y) = 
+toCharElement : Set Pos -> Pos -> Html Msg
+toCharElement robotSet (x, y) =
   Html.text (if Set.member (x, y) robotSet then "#" else ".")
 
-toStyledCharElement : Set Pos -> Pos -> Html Msg 
-toStyledCharElement robotSet (x, y) = 
-  if Set.member (x, y) robotSet then 
+toStyledCharElement : Set Pos -> Pos -> Html Msg
+toStyledCharElement robotSet (x, y) =
+  if Set.member (x, y) robotSet then
     Html.text "#"
-  else 
+  else
     Html.span [Html.Attributes.class "draw-empty adaptive" ] [ Html.text "." ]
 
-toTreeElement : Bool -> Bool -> Float -> Pos -> Html Msg
-toTreeElement isFinished isCurrent angle colorChar = 
-  let 
-    cxPos = cos (degrees (90 - angle))
-    cyPos = -1 * sin (degrees (90 - angle))
-    cxStr = 160 * cxPos |> String.fromFloat 
-    cyStr = 160 * cyPos |> String.fromFloat
-    xStr = 160 * cxPos - 6.2 |> String.fromFloat
-    yStr = 160 * cyPos + 6.5 |> String.fromFloat
-    cssClass = toCssClass colorChar
-    cc = circle [ class cssClass, cx cxStr, cy cyStr, r "20", stroke "currentcolor", fill "currentcolor" ] []
-    -- txt = text_ [ x xStr, y yStr, fill "currentcolor" ] [ Html.text (String.fromChar colorChar) ]
-    basicCircles = [ cc ]
+pointToStr : Pos -> String
+pointToStr (x, y) =
+  String.fromInt x ++ "," ++ String.fromInt y
+
+toTreeElement : Int -> String -> Pos -> List (Html Msg)
+toTreeElement scale color (x, y) =
+  let
+    xx = scale * x
+    yy = scale * y
+    xLeft = xx - scale // 3
+    xRight = xx + scale // 3
+    yBot = yy + scale 
+    pointsMid = [(xx, yy), (xLeft,yBot), (xRight,yBot)]
+    pointListMid = pointsMid |> List.map pointToStr |> String.join " "
+    pMid = polygon [ points pointListMid, fill color ] []
   in
-    if isCurrent then 
-      let 
-        fc = circle [ class "draw adaptive", cx cxStr, cy cyStr, r "24", stroke "none", fill "currentcolor" ] []
-      in 
-        fc :: basicCircles
-    else if isFinished then 
-        let 
-          fc = circle [ class "draw-highlight adaptive", cx cxStr, cy cyStr, r "20", stroke "none", fill "currentcolor" ] []
-        in 
-          fc :: basicCircles
-    else 
-      basicCircles
+    [pMid]
+
+toViewBoxString : Int -> String
+toViewBoxString scale = 
+  let
+    half = scale // 2 
+    double = scale * 2 
+    values = [-half, 0, 1410 + half, 1410 + double]
+  in
+    values |> List.map String.fromInt |> String.join " "
 
 toSvg : Model -> Html Msg
 toSvg model =
   let
-    waypoints = [ 'r', 'o', 'y', 'g', 'b', 'v' ] 
-    waypoint = model.waypoint
-    circleElements = 
-      waypoints 
-      |> List.indexedMap (\i wp -> toCircleElements model.finished (wp == waypoint) (toFloat (60 * i)) wp)
-      |> List.concat
-    programElements = 
-      toProgramCircleElements model.program 
-    elements = programElements ++ circleElements
+    scale = 10 * 141 // model.width
+    treeElements = model.unclassifiedTrees |> Set.toList |> List.concatMap (toTreeElement scale "#969696")
+    elements = treeElements
+    viewBoxStr = toViewBoxString scale 
   in
     svg
-      [ viewBox "-200 -200 400 400"
-      , width "400"
-      , height "400"
-      , Svg.Attributes.style "font-family:Source Code Pro,monospace"
+      [ viewBox viewBoxStr
+      , width "600"
+      , height "600"
+      , Svg.Attributes.style "font-family:Source Code Pro,monospace; background-color:light-yellow"
       ]
       elements
 
 view : Model -> Html Msg
 view model =
   let
-    textFontSize = 
-      case model.dataSource of 
+    textFontSize =
+      case model.dataSource of
         Sample1 -> "24px"
         Sample2 -> "24px"
         Input -> "12px"
+
+    scale = 10 * 141 // model.width
+    dbgStr = "scale " ++ String.fromInt scale
+
     xRange = List.range 0 (model.width - 1)
     yRange = List.range 0 (model.height - 1)
     svgElement = toSvg model
     elements = [ svgElement ]
-  in 
-    Html.table 
+  in
+    Html.table
       [ Html.Attributes.align "center"
       , Html.Attributes.style "width" "100%"
       , Html.Attributes.style "font-family" "Courier New" ]
-      [ Html.tr 
-          [] 
-          [ Html.td 
+      [ Html.tr
+          []
+          [ Html.td
               [ Html.Attributes.align "center"
               , Html.Attributes.style "font-family" "Courier New"
               , Html.Attributes.style "font-size" "32px"
               , Html.Attributes.style "padding" "20px"]
               [ Html.div [] [Html.text "Advent of Code 2026" ]
               , Html.div [] [Html.text "Day 3: Foggy Forest" ] ] ]
-      , Html.tr 
+      , Html.tr
           []
-          [ Html.td 
+          [ Html.td
               [ Html.Attributes.align "center"
               , Html.Attributes.style "padding-bottom" "10px" ]
-              [ Html.a 
-                [ Html.Attributes.href "https://adventofcode.com/2026/day/3" ] 
+              [ Html.a
+                [ Html.Attributes.href "https://adventofcode.com/2026/day/3" ]
                 [ Html.text "https://adventofcode.com/2026/day/3" ]
             ] ]
-      , Html.tr 
+      , Html.tr
           []
-          [ Html.td 
+          [ Html.td
               [ Html.Attributes.align "center"
               , Html.Attributes.style "font-family" "Courier New"
               , Html.Attributes.style "font-size" "16px" ]
-              [ 
-                Html.input 
-                [ Html.Attributes.type_ "radio", onClick (UseDataSource Input), Html.Attributes.checked (model.dataSource == Input) ] 
+              [
+                Html.input
+                [ Html.Attributes.type_ "radio", onClick (UseDataSource Input), Html.Attributes.checked (model.dataSource == Input) ]
                 []
               , Html.label [] [ Html.text "Input" ]
-              , Html.input 
-                [ Html.Attributes.type_ "radio", onClick (UseDataSource Sample1), Html.Attributes.checked (model.dataSource == Sample1) ] 
+              , Html.input
+                [ Html.Attributes.type_ "radio", onClick (UseDataSource Sample1), Html.Attributes.checked (model.dataSource == Sample1) ]
                 []
               , Html.label [] [ Html.text "Sample1" ]
-              , Html.input 
-                [ Html.Attributes.type_ "radio", onClick (UseDataSource Sample2), Html.Attributes.checked (model.dataSource == Sample2) ] 
+              , Html.input
+                [ Html.Attributes.type_ "radio", onClick (UseDataSource Sample2), Html.Attributes.checked (model.dataSource == Sample2) ]
                 []
               , Html.label [] [ Html.text "Sample2" ]
             ] ]
-      , Html.tr 
+      , Html.tr
           []
-          [ Html.td 
+          [ Html.td
               [ Html.Attributes.align "center"
               , Html.Attributes.style "padding" "10px" ]
-              [ Html.button 
-                [ Html.Attributes.style "width" "80px", onClick Clear ] 
+              [ Html.button
+                [ Html.Attributes.style "width" "80px", onClick Clear ]
                 [ Html.text "Reset"]
-              , Html.button 
-                [ Html.Attributes.style "width" "80px", onClick Slower ] 
-                [ text "Slower" ]
-              , Html.button 
-                [ Html.Attributes.style "width" "80px", onClick TogglePlay ] 
-                [ if model.paused then text "Play" else text "Pause" ] 
-              , Html.button 
-                [ Html.Attributes.style "width" "80px", onClick Faster ] 
-                [ text "Faster" ]
-              , Html.button 
-                [ Html.Attributes.style "width" "80px", onClick Step ] 
-                [ Html.text "Step" ]
+              , Html.button
+                [ Html.Attributes.style "width" "80px", onClick Solve ]
+                [ Html.text "Solve" ]
             ] ]
       , Html.tr 
           []
           [ Html.td 
+              [ Html.Attributes.align "center" ]
+              [ Html.input 
+                [ Html.Attributes.type_ "checkbox", onClick ToggleRotation, Html.Attributes.checked model.allowRotation ] 
+                []
+              , Html.label [] [ Html.text " Allow rotation" ]
+            ] ]
+      , Html.tr
+          []
+          [ Html.td
               [ Html.Attributes.align "center"
               , Html.Attributes.style "font-family" "Courier New"
-              , Html.Attributes.style "font-size" "24px" ] 
-              [ 
+              , Html.Attributes.style "font-size" "24px" ]
+              [
                 Html.div [] [ Html.text "?" ]
-              , Html.div [] [ Html.text "?" ]
+              , Html.div [] [ Html.text dbgStr ]
               ] ]
-      , Html.tr 
+      , Html.tr
           []
-          [ Html.td 
+          [ Html.td
               [ Html.Attributes.align "center"
               , Html.Attributes.style "font-family" "Source Code Pro, monospace"
               , Html.Attributes.style "font-size" textFontSize
-              , Html.Attributes.style "padding" "10px" ] 
-              [ 
+              , Html.Attributes.style "padding" "10px" ]
+              [
                 Html.div [] elements
-              ] ] 
+              ] ]
               ]
