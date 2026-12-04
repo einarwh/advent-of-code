@@ -4,15 +4,16 @@
 open System
 open System.IO
 
+module String =
+    let take n (s : string) = s.Substring(0, n)
+    let skip n (s : string) = s.Substring n
+
 let readLines = 
     File.ReadAllLines
     >> Array.filter (fun line -> line <> String.Empty)
     >> Array.toList
 
-let readText = 
-    File.ReadAllText >> fun s -> s.Trim()
-
-let tryMerge (pattern : string) (s : string) : string option = 
+let tryMerge pattern str = 
     let rec loop acc pairs = 
         match pairs with 
         | [] -> new String (acc |> List.rev |> List.toArray) |> Some 
@@ -22,34 +23,32 @@ let tryMerge (pattern : string) (s : string) : string option =
                 if a = '?' then loop (b :: acc) rest 
                 else if b = '?' then loop (a :: acc) rest 
                 else None
-    let pairs = [ 0 .. pattern.Length - 1 ] |> List.map (fun i -> pattern[i], if i < s.Length then s[i] else '?')
-    loop [] pairs
+    [ 0 .. String.length pattern - 1 ] 
+    |> List.map (fun i -> pattern[i], if i < String.length str then str[i] else '?')
+    |> loop []
 
-let tryMatch (n : int) (full : string) = 
-    let initial = full.Substring (0, n)
-    let rest = full.Substring n
-    let rec loop (pattern : string) (s : string) = 
+let tryMatch n str = 
+    let rec loop pattern s = 
         match tryMerge pattern s with 
         | Some p -> 
-            if s.Length <= pattern.Length then 
+            if String.length s <= String.length pattern then 
                 true 
             else 
-                loop p (s.Substring pattern.Length)
+                loop p (s.Substring (String.length pattern))
         | None -> 
             false 
-    loop initial rest 
+    loop (String.take n str) (String.skip n str)
 
-let findPattern (s : string) = 
-    let rec loop (n : int) =
-        if n > s.Length then failwith "?"
-        if tryMatch n s then n 
+let findPattern str = 
+    let rec loop n =
+        if n > String.length str then failwith "?"
+        if tryMatch n str then n 
         else loop (n + 1)
     loop 1 
 
 let run fileName = 
     let lines = readLines fileName
     lines |> List.map findPattern |> List.sum |> printfn "%d"
-    let text = readText fileName |> fun s -> s.Replace ("\n", "")
-    text |> findPattern |> printfn "%d"
+    lines |> String.concat "" |> findPattern |> printfn "%d"
 
 run "input.txt"
