@@ -6028,46 +6028,6 @@ var $elm$html$Html$td = _VirtualDom_node('td');
 var $elm$virtual_dom$VirtualDom$text = _VirtualDom_text;
 var $elm$html$Html$text = $elm$virtual_dom$VirtualDom$text;
 var $elm$html$Html$br = _VirtualDom_node('br');
-var $elm$html$Html$Attributes$class = $elm$html$Html$Attributes$stringProperty('className');
-var $elm$html$Html$span = _VirtualDom_node('span');
-var $author$project$Main$toCurrentHtmlElement = function (line) {
-	var uncheckedElement = function () {
-		var uncheckedStr = (!line.s) ? A2(
-			$elm$core$String$dropLeft,
-			$elm$core$String$length(line.q),
-			line.v) : line.v;
-		return $elm$html$Html$text(uncheckedStr);
-	}();
-	var patternElement = A2(
-		$elm$html$Html$span,
-		_List_fromArray(
-			[
-				$elm$html$Html$Attributes$class('mark-undefined adaptive'),
-				A2($elm$html$Html$Attributes$style, 'font-weight', 'bold')
-			]),
-		_List_fromArray(
-			[
-				$elm$html$Html$text(line.q)
-			]));
-	var matchedStr = A2($elm$core$String$repeat, line.s - 1, line.q);
-	var matchedElement = A2(
-		$elm$html$Html$span,
-		_List_fromArray(
-			[
-				$elm$html$Html$Attributes$class('mark-undefined adaptive')
-			]),
-		_List_fromArray(
-			[
-				$elm$html$Html$text(matchedStr)
-			]));
-	return _List_fromArray(
-		[
-			patternElement,
-			matchedElement,
-			uncheckedElement,
-			A2($elm$html$Html$br, _List_Nil, _List_Nil)
-		]);
-};
 var $elm$core$List$head = function (list) {
 	if (list.b) {
 		var x = list.a;
@@ -6095,6 +6055,15 @@ var $elm$core$List$intersperse = F2(
 			return A2($elm$core$List$cons, hd, spersed);
 		}
 	});
+var $elm$core$List$isEmpty = function (xs) {
+	if (!xs.b) {
+		return true;
+	} else {
+		return false;
+	}
+};
+var $elm$html$Html$Attributes$class = $elm$html$Html$Attributes$stringProperty('className');
+var $elm$html$Html$span = _VirtualDom_node('span');
 var $author$project$Main$toBoldSpanElement = F2(
 	function (cssClassName, str) {
 		return A2(
@@ -6145,6 +6114,67 @@ var $author$project$Main$toSpanElement = F2(
 					$elm$html$Html$text(str)
 				]));
 	});
+var $author$project$Main$toCurrentHtmlElement = function (line) {
+	var uncheckedStr = (!line.s) ? A2(
+		$elm$core$String$dropLeft,
+		$elm$core$String$length(line.q),
+		line.v) : line.v;
+	var matchedStr = A2($elm$core$String$repeat, line.s - 1, line.q);
+	var lastBreakList = _List_fromArray(
+		[
+			A2($elm$html$Html$br, _List_Nil, _List_Nil)
+		]);
+	var chunkSize = 80;
+	var reversePatternChunks = A2($author$project$Main$toReverseChunks, chunkSize, line.q);
+	var lastPatternChunkLength = $elm$core$String$length(
+		A2(
+			$elm$core$Maybe$withDefault,
+			'?',
+			$elm$core$List$head(reversePatternChunks)));
+	var firstMatchedChunkLength = chunkSize - lastPatternChunkLength;
+	var firstMatchedChunk = A2($elm$core$String$left, firstMatchedChunkLength, matchedStr);
+	var remainingMatched = A2($elm$core$String$dropLeft, firstMatchedChunkLength, matchedStr);
+	var reverseMatchedChunks = A2($author$project$Main$toReverseChunks, chunkSize, remainingMatched);
+	var matchedChunks = A2(
+		$elm$core$List$cons,
+		firstMatchedChunk,
+		$elm$core$List$reverse(reverseMatchedChunks));
+	var matchedElementList = A2(
+		$elm$core$List$intersperse,
+		A2($elm$html$Html$br, _List_Nil, _List_Nil),
+		A2(
+			$elm$core$List$map,
+			$author$project$Main$toSpanElement('mark-undefined adaptive'),
+			matchedChunks));
+	var usedLineSpace = $elm$core$List$isEmpty(reverseMatchedChunks) ? (lastPatternChunkLength + $elm$core$String$length(firstMatchedChunk)) : $elm$core$String$length(
+		A2(
+			$elm$core$Maybe$withDefault,
+			'?',
+			$elm$core$List$head(reverseMatchedChunks)));
+	var freeLineSpace = chunkSize - usedLineSpace;
+	var firstUncheckedChunk = A2($elm$core$String$left, freeLineSpace, uncheckedStr);
+	var remainingUnchecked = A2($elm$core$String$dropLeft, freeLineSpace, uncheckedStr);
+	var patternChunks = $elm$core$List$reverse(reversePatternChunks);
+	var patternElementList = A2(
+		$elm$core$List$intersperse,
+		A2($elm$html$Html$br, _List_Nil, _List_Nil),
+		A2(
+			$elm$core$List$map,
+			$author$project$Main$toBoldSpanElement('mark-undefined adaptive'),
+			patternChunks));
+	var reverseUncheckedChunks = A2($author$project$Main$toReverseChunks, chunkSize, remainingUnchecked);
+	var uncheckedChunks = A2(
+		$elm$core$List$cons,
+		firstUncheckedChunk,
+		$elm$core$List$reverse(reverseUncheckedChunks));
+	var uncheckedElementList = A2(
+		$elm$core$List$intersperse,
+		A2($elm$html$Html$br, _List_Nil, _List_Nil),
+		A2($elm$core$List$map, $elm$html$Html$text, uncheckedChunks));
+	return $elm$core$List$concat(
+		_List_fromArray(
+			[patternElementList, matchedElementList, uncheckedElementList, lastBreakList]));
+};
 var $author$project$Main$toMatchedHtmlElement = function (line) {
 	var lastBreakList = _List_fromArray(
 		[
@@ -6170,7 +6200,7 @@ var $author$project$Main$toMatchedHtmlElement = function (line) {
 		A2($elm$html$Html$br, _List_Nil, _List_Nil),
 		A2(
 			$elm$core$List$map,
-			$author$project$Main$toSpanElement('mark-err adaptive'),
+			$author$project$Main$toSpanElement('mark-ok adaptive'),
 			markedChunks));
 	var patternChunks = $elm$core$List$reverse(reversePatternChunks);
 	var patternElementList = A2(
@@ -6209,11 +6239,11 @@ var $author$project$Main$view = function (model) {
 		var _v2 = model.r;
 		switch (_v2) {
 			case 1:
-				return '24px';
+				return '16px';
 			case 2:
-				return '24px';
+				return '16px';
 			default:
-				return '14px';
+				return '16px';
 		}
 	}();
 	var matchedElements = A2($elm$core$List$concatMap, $author$project$Main$toMatchedHtmlElement, model.z);
@@ -6405,22 +6435,22 @@ var $author$project$Main$view = function (model) {
 								_List_fromArray(
 									[
 										A2($elm$html$Html$Attributes$style, 'width', '80px'),
-										$elm$html$Html$Events$onClick($author$project$Main$TogglePlay)
+										$elm$html$Html$Events$onClick($author$project$Main$Clear)
 									]),
 								_List_fromArray(
 									[
-										model.B ? $elm$html$Html$text('Play') : $elm$html$Html$text('Pause')
+										$elm$html$Html$text('Reset')
 									])),
 								A2(
 								$elm$html$Html$button,
 								_List_fromArray(
 									[
 										A2($elm$html$Html$Attributes$style, 'width', '80px'),
-										$elm$html$Html$Events$onClick($author$project$Main$Clear)
+										$elm$html$Html$Events$onClick($author$project$Main$TogglePlay)
 									]),
 								_List_fromArray(
 									[
-										$elm$html$Html$text('Clear')
+										model.B ? $elm$html$Html$text('Play') : $elm$html$Html$text('Pause')
 									])),
 								A2(
 								$elm$html$Html$button,
@@ -6497,13 +6527,6 @@ var $author$project$Main$view = function (model) {
 									[
 										$elm$html$Html$text(
 										$elm$core$String$fromInt(answer))
-									])),
-								A2(
-								$elm$html$Html$div,
-								_List_Nil,
-								_List_fromArray(
-									[
-										$elm$html$Html$text(debugStr)
 									]))
 							]))
 					])),

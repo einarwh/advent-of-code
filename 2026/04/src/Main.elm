@@ -4339,18 +4339,45 @@ toMatchedHtmlElement line =
 toCurrentHtmlElement : CurrentPatternLine -> List (Html Msg) 
 toCurrentHtmlElement line =
   let 
-    patternElement = Html.span [ Html.Attributes.class "mark-undefined adaptive", Html.Attributes.style "font-weight" "bold" ] [ Html.text line.candidatePattern ]
+    chunkSize = 80
+    reversePatternChunks = line.candidatePattern |> toReverseChunks chunkSize 
+    lastPatternChunkLength  = reversePatternChunks |> List.head |> Maybe.withDefault "?" |> String.length 
+    patternChunks = List.reverse reversePatternChunks
     matchedStr = String.repeat (line.matches - 1) line.candidatePattern 
-    matchedElement = Html.span [ Html.Attributes.class "mark-undefined adaptive" ] [ Html.text matchedStr ]
-    uncheckedElement = 
-      let 
-        uncheckedStr = 
-          if line.matches == 0 then line.unchecked |> String.dropLeft (String.length line.candidatePattern)
-          else line.unchecked
-      in 
-        Html.text uncheckedStr
+    firstMatchedChunkLength = chunkSize - lastPatternChunkLength 
+    firstMatchedChunk = String.left firstMatchedChunkLength matchedStr 
+    remainingMatched = String.dropLeft firstMatchedChunkLength matchedStr 
+    reverseMatchedChunks = remainingMatched |> toReverseChunks chunkSize 
+    matchedChunks = firstMatchedChunk :: List.reverse reverseMatchedChunks
+    uncheckedStr = 
+      if line.matches == 0 then line.unchecked |> String.dropLeft (String.length line.candidatePattern)
+      else line.unchecked
+    usedLineSpace = 
+      if List.isEmpty reverseMatchedChunks then 
+        lastPatternChunkLength + String.length firstMatchedChunk 
+      else 
+        reverseMatchedChunks|> List.head  |> Maybe.withDefault "?" |> String.length 
+    freeLineSpace = chunkSize - usedLineSpace 
+    firstUncheckedChunk = String.left freeLineSpace uncheckedStr 
+    remainingUnchecked = String.dropLeft freeLineSpace uncheckedStr 
+    reverseUncheckedChunks = remainingUnchecked |> toReverseChunks chunkSize 
+    uncheckedChunks = firstUncheckedChunk :: List.reverse reverseUncheckedChunks 
+    patternElementList = 
+      patternChunks 
+      |> List.map (toBoldSpanElement "mark-undefined adaptive") 
+      |> List.intersperse (Html.br [] [])
+    matchedElementList = 
+      matchedChunks 
+      |> List.map (toSpanElement "mark-undefined adaptive") 
+      |> List.intersperse (Html.br [] [])
+    uncheckedElementList = 
+      uncheckedChunks 
+      |> List.map Html.text 
+      |> List.intersperse (Html.br [] [])
+    lastBreakList = 
+      [ Html.br [] [] ]
   in 
-    [ patternElement, matchedElement, uncheckedElement, Html.br [] [] ]
+    List.concat [ patternElementList, matchedElementList, uncheckedElementList, lastBreakList ]
 
 toUncheckedHtmlElement : UnmatchedPatternLine -> List (Html Msg) 
 toUncheckedHtmlElement s =
@@ -4372,9 +4399,9 @@ view model =
     commandsStr = ""
     textFontSize =
       case model.dataSource of 
-        Sample1 -> "24px"
-        Sample2 -> "24px"
-        Input -> "14px"
+        Sample1 -> "16px"
+        Sample2 -> "16px"
+        Input -> "16px"
     matchedCount = model.matchedLines |> List.length 
     currentCount = 
       case model.currentLine of 
@@ -4441,12 +4468,13 @@ view model =
           [ Html.td 
               [ Html.Attributes.align "center"
               , Html.Attributes.style "padding" "10px" ]
-              [ Html.button 
+              [ 
+                Html.button 
+                [ Html.Attributes.style "width" "80px", onClick Clear ] 
+                [ Html.text "Reset" ] 
+              , Html.button 
                 [ Html.Attributes.style "width" "80px", onClick TogglePlay ] 
                 [ if model.paused then Html.text "Play" else Html.text "Pause" ]
-              , Html.button 
-                [ Html.Attributes.style "width" "80px", onClick Clear ] 
-                [ Html.text "Clear" ] 
               , Html.button 
                 [ Html.Attributes.style "width" "80px", onClick Step ] 
                 [ Html.text "Step" ] 
@@ -4470,7 +4498,7 @@ view model =
               [ 
                 Html.div [] [ Html.text (String.fromInt progress ++ "%") ]
               , Html.div [] [ Html.text (String.fromInt answer) ]
-              , Html.div [] [ Html.text debugStr ]
+              -- , Html.div [] [ Html.text debugStr ]
               ] ]
       , Html.tr 
           []
