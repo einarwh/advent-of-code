@@ -6,8 +6,6 @@ import Browser
 import Html exposing (Html)
 import Html.Attributes
 import Html.Events exposing (onClick)
-import Dict exposing (Dict)
-import Array exposing (Array)
 import Time
 
 defaultTickInterval : Float
@@ -17,10 +15,6 @@ defaultTickInterval = 10
 
 type DataSource = Input | Sample1 | Sample2 
 
-type alias Equation = (Int, List Int)
-
-type Op = Add | Mul | Con
-
 main =
   Browser.element
     { init = init
@@ -29,8 +23,6 @@ main =
     , subscriptions = subscriptions }
 
 -- MODEL
-
-type CheckedEquation = Balanced (String, Int) | Unbalanced String 
 
 type alias MatchedPatternLine = 
   { pattern : String
@@ -56,23 +48,6 @@ type alias Model =
   , finished : Bool
   , tickInterval : Float 
   , debug : String }
-
-parseNumbers : String -> List Int 
-parseNumbers line = 
-  line |> String.split " " |> List.filterMap String.toInt
-
-parseEquation : String -> Maybe (Int, List Int) 
-parseEquation line = 
-  case line |> String.split ": " of 
-    [h, t] -> 
-      case String.toInt h of 
-        Nothing -> Nothing
-        Just testValue -> 
-          let 
-            numbers = t |> String.split " " |> List.filterMap (String.toInt)
-          in 
-            Just (testValue, numbers)
-    _ -> Nothing
 
 sample1 : String 
 sample1 = """rgbrgbrgbr
