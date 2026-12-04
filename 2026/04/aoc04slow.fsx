@@ -1,5 +1,5 @@
 // Advent of Code 2026. Day 04: Perilous Pier.
-// dotnet fsi aoc04.fsx
+// dotnet fsi aoc04slow.fsx
 
 open System
 open System.IO
