@@ -5,33 +5,36 @@ open System
 open System.Text.RegularExpressions
 open System.IO
 
-let append (n : int) (value : int) : int = 
+module Group = 
+    let get (ix : int) (g : GroupCollection) = 
+        int <| g.[ix].Value
+
+let append n value = 
     value * 10 + n 
 
-let multiply (n : int) (value : int) : int = 
+let multiply n value = 
     value * n 
 
-let divide (n : int) (value : int) : int = 
+let divide n value = 
     value / n 
 
-let replace (original : int) (replacement : int) (value : int) : int = 
-    let str = string value 
-    let rep = str.Replace(string original, string replacement) 
-    int rep 
+let replace original replacement value = 
+    let s = string value 
+    int <| s.Replace(string original, string replacement) 
 
-let oct (value : int) : int = 
+let oct (value : int) = 
     let s = Convert.ToString(value, 8)
     int <| s
 
-let bksp (value : int) : int = 
+let bksp value = 
     value / 10
 
-let limit (button : int -> int) (value : int) : int =
+let limit button value =
     let v = button value 
     if v > 9999 then value else v
 
-let solve (limitReached : int -> bool) (buttons : (int -> int) array) = 
-    let rec loop (buttonPresses : int) (values : Set<int>) (gained : Set<int>)= 
+let solve limitReached buttons = 
+    let rec loop buttonPresses values gained = 
         if limitReached buttonPresses then 
             values 
         else 
@@ -52,38 +55,24 @@ let solve (limitReached : int -> bool) (buttons : (int -> int) array) =
 let readText = 
     File.ReadAllText >> fun s -> s.Trim()
 
-let tryParseAppend s = 
-    let m = Regex.Match(s, @"^\[(\d+)\]$")
+let tryMatch pattern create s = 
+    let m = Regex.Match(s, pattern)
     if m.Success then
-        let value = int m.Groups.[1].Value
-        Some <| append value 
+        Some <| create m.Groups 
     else
         None
 
-let tryParseMultiply s = 
-    let m = Regex.Match(s, @"^\[\*(\d+)\]$")
-    if m.Success then
-        let value = int m.Groups.[1].Value
-        Some <| multiply value 
-    else
-        None
+let tryParseAppend = 
+    tryMatch @"^\[(\d+)\]$" (fun g -> append (Group.get 1 g))
 
-let tryParseDivide s = 
-    let m = Regex.Match(s, @"^\[/(\d+)\]$")
-    if m.Success then
-        let value = int m.Groups.[1].Value
-        Some <| divide value 
-    else
-        None
+let tryParseMultiply = 
+    tryMatch @"^\[\*(\d+)\]$" (fun g -> multiply (Group.get 1 g))
 
-let tryParseReplace s = 
-    let m = Regex.Match(s, @"^\[(\d+)->(\d+)\]$")
-    if m.Success then
-        let value1 = int m.Groups.[1].Value
-        let value2 = int m.Groups.[2].Value
-        Some <| replace value1 value2  
-    else
-        None
+let tryParseDivide = 
+    tryMatch @"^\[/(\d+)\]$" (fun g -> divide (Group.get 1 g))
+
+let tryParseReplace = 
+    tryMatch @"^\[(\d+)->(\d+)\]$" (fun g -> replace (Group.get 1 g) (Group.get 2 g))
 
 let tryParseOct s = 
     if s = "[oct]" then Some oct else None 
@@ -91,7 +80,7 @@ let tryParseOct s =
 let tryParseBksp s = 
     if s = "[bksp]" then Some bksp else None 
 
-let parseButton (s : string) : int -> int = 
+let parseButton s = 
     tryParseAppend s
     |> Option.orElse (tryParseMultiply s)
     |> Option.orElse (tryParseDivide s)
@@ -105,6 +94,5 @@ let run fileName =
     let buttons = text.Split " " |> Array.map (parseButton >> limit)
     solve ((<=) 3) buttons |> printfn "%d"
     solve (fun _ -> false) buttons |> printfn "%d"
-    0
 
 run "input.txt"
