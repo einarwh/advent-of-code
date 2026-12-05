@@ -30,22 +30,24 @@ let limit (button : int -> int) (value : int) : int =
     let v = button value 
     if v > 9999 then value else v
 
-let solve (limitReached : int -> bool) (buttons : (int -> int) list) = 
-    let rec loop (buttonPresses : int) (values : Set<int>) = 
+let solve (limitReached : int -> bool) (buttons : (int -> int) array) = 
+    let rec loop (buttonPresses : int) (values : Set<int>) (gained : Set<int>)= 
         if limitReached buttonPresses then 
             values 
         else 
             let nextValues = 
-                values 
-                |> Set.toList 
-                |> List.collect (fun v -> buttons |> List.map (fun b -> b v))
-                |> Set.ofList 
+                gained 
+                |> Set.toArray 
+                |> Array.collect (fun v -> buttons |> Array.map (fun b -> b v))
+                |> Set.ofArray 
             let combined = Set.union values nextValues  
-            if Set.count combined > Set.count values then 
-                loop (buttonPresses + 1) combined
+            let gained = Set.difference combined values 
+            if Set.isEmpty gained then 
+                combined 
             else 
-                combined
-    Set.empty |> Set.add 0 |> loop 0 |> Set.toList |> List.sum
+                loop (buttonPresses + 1) combined gained 
+    let init = Set.empty |> Set.add 0
+    loop 0 init init |> Set.toList |> List.sum    
 
 let readText = 
     File.ReadAllText >> fun s -> s.Trim()
@@ -100,10 +102,9 @@ let parseButton (s : string) : int -> int =
 
 let run fileName = 
     let text = readText fileName
-    let buttons = text.Split " " |> Array.toList |> List.map parseButton
-    let limitedButtons = buttons |> List.map (fun b -> limit b)
-    solve ((<=) 3) limitedButtons |> printfn "%d"
-    solve (fun _ -> false) limitedButtons |> printfn "%d"
+    let buttons = text.Split " " |> Array.map (parseButton >> limit)
+    solve ((<=) 3) buttons |> printfn "%d"
+    solve (fun _ -> false) buttons |> printfn "%d"
     0
 
 run "input.txt"
