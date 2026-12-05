@@ -31,19 +31,20 @@ let limit (button : int -> int) (value : int) : int =
     if v > 9999 then value else v
 
 let solve (limitReached : int -> bool) (buttons : (int -> int) list) = 
-    let rec loop (buttonPresses : int) (valueSet : Set<int>) = 
+    let rec loop (buttonPresses : int) (values : Set<int>) = 
         if limitReached buttonPresses then 
-            valueSet 
+            values 
         else 
-            let valueSet' = 
-                valueSet
+            let nextValues = 
+                values 
                 |> Set.toList 
                 |> List.collect (fun v -> buttons |> List.map (fun b -> b v))
                 |> Set.ofList 
-            if Set.count valueSet' > Set.count valueSet then 
-                loop (buttonPresses + 1) valueSet'
+            let combined = Set.union values nextValues  
+            if Set.count combined > Set.count values then 
+                loop (buttonPresses + 1) combined
             else 
-                valueSet'
+                combined
     Set.empty |> Set.add 0 |> loop 0 |> Set.toList |> List.sum
 
 let readText = 
