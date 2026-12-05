@@ -26,16 +26,15 @@ let oct (value : int) : int =
 let bksp (value : int) : int = 
     value / 10
 
-let safe (button : int -> int) (value : int) : int =
+let limit (button : int -> int) (value : int) : int =
     let v = button value 
     if v > 9999 then value else v
 
-let readText = 
-    File.ReadAllText >> fun s -> s.Trim()
-
-let solve (unlimited : bool) (maxButtonPresses : int) (buttons : (int -> int) list) = 
+let solve (limitReached : int -> bool) (buttons : (int -> int) list) = 
     let rec loop (buttonPresses : int) (valueSet : Set<int>) = 
-        if unlimited || buttonPresses < maxButtonPresses then
+        if limitReached buttonPresses then 
+            valueSet 
+        else 
             let values = valueSet |> Set.toList 
             let values' = values |> List.collect (fun v -> buttons |> List.map (fun b -> b v))
             let valueSet' = values' |> Set.ofList 
@@ -43,11 +42,10 @@ let solve (unlimited : bool) (maxButtonPresses : int) (buttons : (int -> int) li
                 loop (buttonPresses + 1) valueSet'
             else 
                 valueSet'
-        else 
-            valueSet
-    let set = Set.empty |> Set.add 0
-    let res = loop 0 set 
-    res |> Set.toList |> List.sum
+    Set.empty |> Set.add 0 |> loop 0 |> Set.toList |> List.sum
+
+let readText = 
+    File.ReadAllText >> fun s -> s.Trim()
 
 let tryParseAppend s = 
     let m = Regex.Match(s, @"^\[(\d+)\]$")
@@ -100,9 +98,9 @@ let parseButton (s : string) : int -> int =
 let run fileName = 
     let text = readText fileName
     let buttons = text.Split " " |> Array.toList |> List.map parseButton
-    let limitedButtons = buttons |> List.map (fun b -> safe b)
-    solve false 3 limitedButtons |> printfn "%d"
-    solve true 3 limitedButtons |> printfn "%d"
+    let limitedButtons = buttons |> List.map (fun b -> limit b)
+    solve ((<=) 3) limitedButtons |> printfn "%d"
+    solve (fun _ -> false) limitedButtons |> printfn "%d"
     0
 
 run "input.txt"
