@@ -35,9 +35,11 @@ let solve (limitReached : int -> bool) (buttons : (int -> int) list) =
         if limitReached buttonPresses then 
             valueSet 
         else 
-            let values = valueSet |> Set.toList 
-            let values' = values |> List.collect (fun v -> buttons |> List.map (fun b -> b v))
-            let valueSet' = values' |> Set.ofList 
+            let valueSet' = 
+                valueSet
+                |> Set.toList 
+                |> List.collect (fun v -> buttons |> List.map (fun b -> b v))
+                |> Set.ofList 
             if Set.count valueSet' > Set.count valueSet then 
                 loop (buttonPresses + 1) valueSet'
             else 
