@@ -70,4 +70,5 @@ let run fileName =
     let map = toMap parsed
     idjit map |> printfn "%A"
 
+run "sample.txt"
 run "input.txt"
