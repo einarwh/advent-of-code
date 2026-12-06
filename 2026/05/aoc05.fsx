@@ -5,10 +5,6 @@ open System
 open System.Text.RegularExpressions
 open System.IO
 
-module Group = 
-    let get (ix : int) (g : GroupCollection) = 
-        int <| g.[ix].Value
-
 let append n value = 
     value * 10 + n 
 
@@ -19,12 +15,10 @@ let divide n value =
     value / n 
 
 let replace original replacement value = 
-    let s = string value 
-    int <| s.Replace(string original, string replacement) 
+    int <| (string value).Replace(string original, string replacement) 
 
 let oct (value : int) = 
-    let s = Convert.ToString(value, 8)
-    int <| s
+    int <| Convert.ToString(value, 8)
 
 let bksp value = 
     value / 10
@@ -57,22 +51,22 @@ let readText =
 
 let tryMatch pattern create s = 
     let m = Regex.Match(s, pattern)
-    if m.Success then
-        Some <| create m.Groups 
-    else
-        None
+    if m.Success then Some <| create m.Groups else None
+
+let getInt (ix : int) (g : GroupCollection) = 
+    int <| g.[ix].Value
 
 let tryParseAppend = 
-    tryMatch @"^\[(\d+)\]$" (fun g -> append (Group.get 1 g))
+    tryMatch @"^\[(\d+)\]$" (fun g -> append (getInt 1 g))
 
 let tryParseMultiply = 
-    tryMatch @"^\[\*(\d+)\]$" (fun g -> multiply (Group.get 1 g))
+    tryMatch @"^\[\*(\d+)\]$" (fun g -> multiply (getInt 1 g))
 
 let tryParseDivide = 
-    tryMatch @"^\[/(\d+)\]$" (fun g -> divide (Group.get 1 g))
+    tryMatch @"^\[/(\d+)\]$" (fun g -> divide (getInt 1 g))
 
 let tryParseReplace = 
-    tryMatch @"^\[(\d+)->(\d+)\]$" (fun g -> replace (Group.get 1 g) (Group.get 2 g))
+    tryMatch @"^\[(\d+)->(\d+)\]$" (fun g -> replace (getInt 1 g) (getInt 2 g))
 
 let tryParseOct s = 
     if s = "[oct]" then Some oct else None 
