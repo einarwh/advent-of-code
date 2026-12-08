@@ -51,25 +51,6 @@ let findEdges (map : Map<int, Set<int>>) =
     |> List.map (fun kvp -> kvp.Key, kvp.Value)
     |> List.filter (fun (_, conns) -> Set.count conns < 4) 
 
-let idjit map = 
-    let walk (seen, current) = 
-        let candidates = 
-            current
-            |> Set.toList  
-            |> List.map (fun c -> Map.find c map) 
-            |> Set.unionMany 
-        let unseen = Set.difference candidates seen 
-        Set.union seen unseen, unseen 
-    let rec loop walks = 
-        let intersection = walks |> List.map snd |> Set.intersectMany
-        if Set.isEmpty intersection then 
-            walks |> List.map walk |> loop
-        else 
-            intersection |> Set.toList |> List.head 
-    findCorners map 
-    |> List.map (fun (light, _) -> Set.empty, Set.add light Set.empty)
-    |> loop
-
 let findBorder (lookup : Map<int, Set<int>>) = 
     let rec loop light (x, y) (dx, dy) (edges : Set<int>) (corners : Set<int>) (lookup : Map<int, Set<int>>) (border : int list) = 
         let edges' = Set.remove light edges 
@@ -112,7 +93,7 @@ let findCircles lookup =
     loop Set.empty border [border] []
 
 let createGrid circles = 
-    let rec loop (x0, y0) (x, y) (dx, dy) (dim : int) currentCircle remainingCircles (grid : Map<int*int, int>) = 
+    let rec loop (x0, y0) (x, y) (dx, dy) dim currentCircle remainingCircles grid = 
         match currentCircle with 
         | it :: rest -> 
             let grid' = Map.add (x, y) it grid 
@@ -175,11 +156,7 @@ let solve grid =
     |> Option.orElse (grid |> mirror |> tryRotation 0)
 
 let run fileName = 
-    let lines = readLines fileName
-    let parsed = lines |> List.map parseLine
-    let lookup = toMap parsed
-    // idjit map |> printfn "%A"
-    let circles = findCircles lookup
+    let circles = readLines fileName |> List.map parseLine |> toMap |> findCircles
     circles |> List.rev |> List.head |> List.head |> printfn "%d"
     let grid = createGrid circles
     solve grid |> Option.get |> printfn "%A"
