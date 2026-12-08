@@ -52,7 +52,7 @@ let findEdges (map : Map<int, Set<int>>) =
     |> List.filter (fun (_, conns) -> Set.count conns < 4) 
 
 let findBorder (lookup : Map<int, Set<int>>) = 
-    let rec loop light (x, y) (dx, dy) (edges : Set<int>) (corners : Set<int>) (lookup : Map<int, Set<int>>) (border : int list) = 
+    let rec loop light (x, y) (dx, dy) edges corners lookup border = 
         let edges' = Set.remove light edges 
         let border' = light :: border
         let lookup' = lookup |> Map.remove light 
@@ -72,29 +72,29 @@ let findBorder (lookup : Map<int, Set<int>>) =
     let edges = findEdges lookup |> List.map fst |> Set.ofList
     loop light (0, 0) (0, -1) edges (corners |> Set.ofList) lookup []
 
-let findCircles lookup =
-    let rec loop seen outer circles inner = 
+let findSquares lookup =
+    let rec loop seen outer squares inner = 
         match outer with 
         | [] -> 
             let distinct = inner |> List.rev |> List.distinct
-            let circles' = distinct :: circles 
-            if List.length distinct = 1 then circles' |> List.rev 
-            else loop seen distinct circles' []
+            let squares' = distinct :: squares 
+            if List.length distinct = 1 then squares' |> List.rev 
+            else loop seen distinct squares' []
         | it :: outer' ->
             let seen' = Set.add it seen 
             let excluded = Set.union seen (outer |> Set.ofList)
             let connections = Map.find it lookup
             let candidates = Set.difference connections excluded |> Set.toList
             match candidates with 
-            | [] -> loop seen' outer' circles inner 
-            | [x] -> loop seen' outer' circles (x :: inner)
+            | [] -> loop seen' outer' squares inner 
+            | [x] -> loop seen' outer' squares (x :: inner)
             | _ -> failwith "?" 
     let border = findBorder lookup 
     loop Set.empty border [border] []
 
-let createGrid circles = 
-    let rec loop (x0, y0) (x, y) (dx, dy) dim currentCircle remainingCircles grid = 
-        match currentCircle with 
+let createGrid squares = 
+    let rec loop (x0, y0) (x, y) (dx, dy) dim currentSquare remainingSquares grid = 
+        match currentSquare with 
         | it :: rest -> 
             let grid' = Map.add (x, y) it grid 
             if dim = 0 then grid' 
@@ -103,16 +103,16 @@ let createGrid circles =
                     if (x - x0 + y - y0) % dim = 0 then -dy, dx 
                     else dx, dy
                 let x', y' = x + dx', y + dy'
-                loop (x0, y0) (x', y') (dx', dy') dim rest remainingCircles grid' 
+                loop (x0, y0) (x', y') (dx', dy') dim rest remainingSquares grid' 
         | _ -> 
-            start (x + 1, y + 1) remainingCircles grid 
-    and start (x, y) circles grid = 
-        match circles with
+            start (x + 1, y + 1) remainingSquares grid 
+    and start (x, y) squares grid = 
+        match squares with
         | [] -> grid 
-        | circle :: rest -> 
-            let dim = List.length circle / 4
-            loop (x, y) (x, y) (0, -1) dim circle rest grid 
-    start (0, 0) circles Map.empty
+        | square :: rest -> 
+            let dim = List.length square / 4
+            loop (x, y) (x, y) (0, -1) dim square rest grid 
+    start (0, 0) squares Map.empty
 
 let findLight light grid = 
     Map.findKey (fun _ v -> v = light) grid 
@@ -156,9 +156,9 @@ let solve grid =
     |> Option.orElse (grid |> mirror |> tryRotation 0)
 
 let run fileName = 
-    let circles = readLines fileName |> List.map parseLine |> toMap |> findCircles
-    circles |> List.rev |> List.head |> List.head |> printfn "%d"
-    let grid = createGrid circles
+    let squares = readLines fileName |> List.map parseLine |> toMap |> findSquares
+    squares |> List.rev |> List.head |> List.head |> printfn "%d"
+    let grid = createGrid squares
     solve grid |> Option.get |> printfn "%A"
 
 run "input.txt"
