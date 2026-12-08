@@ -143,23 +143,17 @@ let findBorder (lookup : Map<int, Set<int>>) =
     let corners = findCorners lookup |> List.map fst 
     let light = corners |> List.head
     let edges = findEdges lookup |> List.map fst |> Set.ofList
-    printfn "%A" edges
+    // printfn "%A" edges
     loop light (0, 0) (0, -1) edges (corners |> Set.ofList) lookup []
-
-// let findCircles border (lookup : Map<int, Set<int>>) = 
-//     let rec loop seen circles circle = 
 
 let rec findCircles outer lookup =
     let rec loop seen outer circles inner = 
-        // printfn "findCircles-loop inner=%A" inner
         match outer with 
         | [] -> 
-            // printfn "OUTER IS EMPTY"
             let distinct = inner |> List.rev |> List.distinct
             let circles' = distinct :: circles 
             if List.length distinct = 1 then circles' |> List.rev 
-            else 
-                loop seen distinct circles' []
+            else loop seen distinct circles' []
         | it :: outer' ->
             let seen' = Set.add it seen 
             let excluded = Set.union seen (outer |> Set.ofList)
@@ -167,11 +161,106 @@ let rec findCircles outer lookup =
             let candidates = Set.difference connections excluded |> Set.toList
             match candidates with 
             | [] -> loop seen' outer' circles inner 
-            | [x] -> 
-                // printfn "x=%A" x
-                loop seen' outer' circles (x :: inner)
+            | [x] -> loop seen' outer' circles (x :: inner)
             | _ -> failwith "?" 
     loop Set.empty outer [outer] []
+
+let createGrid circles = 
+    let rec loop (x0, y0) (x, y) (dx, dy) (dim : int) currentCircle remainingCircles (grid : Map<int*int, int>) = 
+        if x < 0 then failwith "????"
+        if y < 0 then failwith "????"
+        // printfn "LOOP: %A - dim %d" (x, y) dim
+        match currentCircle with 
+        | it :: rest -> 
+            let grid' = Map.add (x, y) it grid 
+            if dim = 0 then grid' 
+            else 
+                let dx', dy' = 
+                    if (x - x0 + y - y0) % dim = 0 then 
+                        // printfn "CORNER? %A" (x, y)
+                        -dy, dx 
+                    else dx, dy
+                let x', y' = x + dx', y + dy'
+                // printfn "NEXT POS: %A" (x', y')
+                loop (x0, y0) (x', y') (dx', dy') dim rest remainingCircles grid' 
+        | _ -> 
+            start (x + 1, y + 1) remainingCircles grid 
+    and start (x, y) circles grid = 
+        // printfn "START: (%A) %A circles" (x, y) (List.length circles)
+        match circles with
+        | [] -> grid 
+        | circle :: rest -> 
+            let dim = List.length circle / 4
+            loop (x, y) (x, y) (0, -1) dim circle rest grid 
+    start (0, 0) circles Map.empty
+
+let findLight light grid = 
+    Map.findKey (fun _ v -> v = light) grid 
+
+let printLights grid = 
+    printfn "............"
+    printfn "PRINT LIGHTS"
+    grid |> findLight 1 |> printfn "%A"
+    grid |> findLight 2 |> printfn "%A"
+    grid |> findLight 3 |> printfn "%A"
+    printfn "............"
+
+let rotate (grid : Map<int*int, int>) =
+    let xMax, _ = grid.Keys |> Seq.max
+    let center = xMax / 2
+    grid 
+    |> Map.toList 
+    |> List.map (fun ((x, y), v) -> (y, 2 * center - x), v)
+    |> Map.ofList
+
+let move (dx, dy) (x, y) = 
+    let x', y' = x + dx, y + dy
+    // printfn "MOVE %A -> %A" (x, y) (x', y')
+    x', y'
+
+let shift (dx, dy) (grid : Map<int*int, int>) = 
+    grid |> Map.toList |> List.map (fun (pos, v) -> move (dx, dy) pos, v) |> Map.ofList 
+
+let tryAlign (x1, y1) (x2, y2) (x3, y3) grid = 
+    printfn "TARGET ID 1 %A" (x1, y1)
+    printfn "TARGET ID 2 %A" (x2, y2)
+    printfn "TARGET ID 3 %A" (x3, y3)
+
+    let (_x1, _y1) = findLight 1 grid 
+    printfn "ORIGINAL POS FOR ID 1 %A" (_x1, _y1)
+    let dx, dy = x1 - _x1, y1 - _y1 
+    printfn "SHIFT BY %A" (dx, dy)
+    let grid' = shift (dx, dy) grid 
+    printLights grid'
+    // printfn "%A" (dx, dy)
+    0
+
+let alignPos1 (x1, y1) grid = 
+    let _x1, _y1 = findLight 1 grid 
+    let dx, dy = x1 - _x1, y1 - _y1 
+    shift (dx, dy) grid 
+
+let printGrid grid = 
+    let points = 
+        [ 0 .. 4 ]
+        |> List.collect (fun y -> [ 0 .. 4 ] |> List.map (fun x -> (x, y)))
+    points |> List.iter (fun pos -> printfn "%A: %d" pos (Map.find pos grid) )
+
+let isAligned pos1 pos2 pos3 grid = 
+    findLight 1 grid = pos1 && findLight 2 grid = pos2 && findLight 3 grid = pos3 
+
+
+let solve grid = 
+    let rec tryRotation i (g : Map<int*int,int>) = 
+        if i < 4 then 
+            let aligned1 = alignPos1 (47, 30) g 
+            if isAligned (47, 30) (29, 59) (56, 35) aligned1 then
+                aligned1 |> findLight 2026 |> Some
+            else 
+                tryRotation (i + 1) (rotate g)
+        else 
+            None
+    tryRotation 0 grid 
 
 let run fileName = 
     let lines = readLines fileName
@@ -180,11 +269,9 @@ let run fileName =
     idjit map |> printfn "%A"
     let border = findBorder map 
     let circles = findCircles border map
-    match circles |> List.rev with 
-    | [middle] :: t -> printfn "%A" middle
-    | _ -> failwith "?"
-
-    // printfn "%A" circles
+    circles |> List.rev |> List.head |> List.head |> printfn "%d"
+    let grid = createGrid circles
+    solve grid |> printfn "%A"
     0
 
 run "input.txt"
