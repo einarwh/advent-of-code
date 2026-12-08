@@ -8,6 +8,13 @@ module String =
     let split (splitter : string) (s : string) = 
         s.Split splitter
 
+module Map = 
+    let mapKey (mapping : 'a -> 'c) (map : Map<'a, 'b>) : Map<'c, 'b> = 
+        map 
+        |> Map.toList 
+        |> List.map (fun (k, v) -> mapping k, v)
+        |> Map.ofList
+
 let parseLine s =
     let parts = String.split "-" s |> Array.toList 
     let light = int parts[0]
@@ -117,22 +124,18 @@ let createGrid squares =
 let findLight light grid = 
     Map.findKey (fun _ v -> v = light) grid 
 
+let rotateAround center = 
+    Map.mapKey (fun (x, y) -> y, 2 * center - x)
+
 let rotate (grid : Map<int*int, int>) =
     let max = grid.Keys |> Seq.max |> fst
-    let center = max / 2
-    grid 
-    |> Map.toList 
-    |> List.map (fun ((x, y), v) -> (y, 2 * center - x), v)
-    |> Map.ofList
+    rotateAround (max / 2) grid 
 
-let shift (dx, dy) (grid : Map<int*int, int>) = 
-    grid 
-    |> Map.toList 
-    |> List.map (fun ((x, y), v) -> (x + dx, y + dy), v) 
-    |> Map.ofList 
+let shift (dx, dy) = 
+    Map.mapKey (fun (x, y) -> x + dx, y + dy)
 
-let mirror (grid : Map<int*int, int>) = 
-    grid |> Map.toList |> List.map (fun ((x, y), v) -> (y, x), v) |> Map.ofList 
+let mirror = 
+    Map.mapKey (fun (x, y) -> y, x)
 
 let alignPos1 (x1, y1) grid = 
     let _x1, _y1 = findLight 1 grid 
