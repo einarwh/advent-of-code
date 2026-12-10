@@ -13,7 +13,7 @@ import Svg.Attributes exposing (..)
 import Time
 
 defaultTickInterval : Float
-defaultTickInterval = 4
+defaultTickInterval = 5
 
 -- MAIN
 
@@ -32,33 +32,23 @@ type alias LightId = Int
 
 type alias Square = List LightId
 
-type alias InitialState = 
-  { lookup : Dict LightId (Set LightId) }
+type alias Pos = (Int, Int)
 
-type alias UntanglingState = 
-  { topCorner : Pos 
+type alias Model = 
+  { dataSource : DataSource
+  , lookup : Dict LightId (Set LightId)
+  , topCorner : Pos 
   , position : Pos 
   , delta : Pos 
   , dim : Int 
   , currentSquare : Square
   , remainingSquares : List Square
+  , grid : Dict Pos LightId
+  , middleLight : Maybe LightId
+  , position2026 : Maybe Pos 
+  , untangling : Bool 
   , untangled : Bool 
-  , grid : Dict Pos LightId }
-
-type alias UntangledState = 
-  { aligned : Bool
-  , grid : Dict Pos LightId }
-
-type State = 
-  Initial InitialState 
-  | Untangling UntanglingState 
-  | Untangled UntangledState 
-
-type alias Pos = (Int, Int)
-
-type alias Model = 
-  { dataSource : DataSource
-  , state : State 
+  , aligned : Bool 
   , paused : Bool 
   , tickInterval : Float 
   , debug : String }
@@ -1709,9 +1699,19 @@ initModel dataSource =
     lookup = lines |> List.map parseLine |> toDictionary 
   in 
     { dataSource = dataSource
-    , state = Initial {
-      lookup = lookup 
-    } 
+    , lookup = lookup 
+    , topCorner = (0, 0)
+    , position = (0, 0)
+    , delta = (0, -1)
+    , dim = 0
+    , untangling = False
+    , untangled = False
+    , aligned = False 
+    , currentSquare = []
+    , remainingSquares = []
+    , middleLight = Nothing
+    , position2026 = Nothing
+    , grid = Dict.empty
     , paused = True 
     , tickInterval = defaultTickInterval 
     , debug = "?" }
@@ -1788,8 +1788,8 @@ distinctElements lst =
         a :: distinctElements (b :: rest)
     _ -> lst 
 
-findSquaresLoop : String -> Dict Int (Set Int) -> Set LightId -> List LightId -> List Square -> List LightId -> (String, List Square)
-findSquaresLoop debug lookup seen outer squares inner = 
+findSquaresLoop : Dict Int (Set Int) -> Set LightId -> List LightId -> List Square -> List LightId -> List Square
+findSquaresLoop lookup seen outer squares inner = 
   case outer of 
     [] -> 
       let 
@@ -1798,9 +1798,9 @@ findSquaresLoop debug lookup seen outer squares inner =
         distinctStr = distinct |> List.map (String.fromInt) |> String.join ";"
         embeddedStr = "[" ++ distinctStr ++ "]"
       in 
-        if List.length distinct <= 1 then (debug ++ "->finally!" ++ embeddedStr, updatedSquares |> List.reverse) 
+        if List.length distinct <= 1 then updatedSquares |> List.reverse
         else 
-          findSquaresLoop (debug ++ "->addedsquare") lookup seen distinct updatedSquares []
+          findSquaresLoop lookup seen distinct updatedSquares []
     it :: restOuter -> 
       let 
         updatedSeen = Set.insert it seen 
@@ -1814,49 +1814,45 @@ findSquaresLoop debug lookup seen outer squares inner =
       in 
         -- (restOuterStr, [])
         case candidates of 
-          [] -> findSquaresLoop debug lookup updatedSeen restOuter squares inner 
-          [x] -> findSquaresLoop debug lookup updatedSeen restOuter squares (x :: inner)
-          _ -> (debug ++"->multiple:" ++ "?", [])
+          [] -> findSquaresLoop lookup updatedSeen restOuter squares inner 
+          [x] -> findSquaresLoop lookup updatedSeen restOuter squares (x :: inner)
+          _ -> []
 
-findSquares : Dict Int (Set Int) -> (String, List Square)
+findSquares : Dict Int (Set Int) -> List Square
 findSquares lookup = 
   let 
     border = findBorder lookup 
   in 
-    findSquaresLoop "" lookup Set.empty border [border] []
+    findSquaresLoop lookup Set.empty border [border] []
 
-startUntangling : InitialState -> (String, UntanglingState) 
-startUntangling initial = 
+startUntangling : Model -> Model  
+startUntangling model = 
   let 
-    (debug, squares) = findSquares initial.lookup 
+    squares = findSquares model.lookup 
     (current, remaining) = 
       case squares of 
         outer :: rest -> (outer, rest) 
         _ -> ([], [])
     dim = List.length current // 4
-    updated = 
-      { topCorner = (0, 0)
-      , position = (0, 0)
-      , delta = (0, -1)
-      , dim = dim
-      , untangled = False 
-      , currentSquare = current
-      , remainingSquares = remaining
-      , grid = Dict.empty }
     debuggo = "FOUND " ++ (remaining |> List.length |> String.fromInt)
   in 
-    (debuggo ++ debug, updated)
+    { model 
+    | dim = dim
+    , currentSquare = current
+    , remainingSquares = remaining
+    , untangling = True }
 
-updateUntangling : UntanglingState -> UntanglingState
+updateUntangling : Model -> Model
 updateUntangling untangling =
   case untangling.currentSquare of 
     it :: rest -> 
       let 
         (x, y) = untangling.position 
         updatedGrid = Dict.insert (x, y) it untangling.grid
+        position2026 = if it == 2026 then Just (x, y) else untangling.position2026
       in 
         if untangling.dim == 0 then 
-          { untangling | grid = updatedGrid, untangled = True }
+          { untangling | grid = updatedGrid, position2026 = position2026, middleLight = Just it, untangled = True, paused = True }
         else 
           let 
             (x0, y0) = untangling.topCorner
@@ -1869,10 +1865,11 @@ updateUntangling untangling =
             | position = pos 
             , delta = (dxx, dyy)
             , currentSquare = rest
+            , position2026 = position2026
             , grid = updatedGrid }
     [] -> 
       case untangling.remainingSquares of 
-        [] -> { untangling | untangled = True }
+        [] -> { untangling | untangled = True, paused = True }
         square :: rest -> 
           let 
             dim = List.length square // 4
@@ -1884,33 +1881,19 @@ updateUntangling untangling =
             , position = pos
             , delta = (0, -1)
             , dim = dim
-            , untangled = False
             , currentSquare = square
             , remainingSquares = rest }
 
 updateStep : Model -> Model
 updateStep model = 
-  case model.state of 
-    Initial initial -> 
-      let 
-        (debug, untangling) = startUntangling initial 
-        -- remainingStr = untangling.remainingSquares |> List.length |> String.fromInt 
-        -- currentStr = untangling.currentSquare |> List.length |> String.fromInt 
-        oldState = Initial initial
-        newState = Untangling untangling
-      in 
-        { model | state = newState, debug = model.debug ++ "initial -> untangling!"}
-    Untangling untangling -> 
-      -- {model | debug = model.debug ++ "x"} 
-      let 
-        dbg = model.debug
-          -- if model.debug == "initial -> untangling" then "."
-          -- else model.debug ++ "."
-        updatedUntangling = updateUntangling untangling 
-        size = updatedUntangling.grid |> Dict.size 
-      in 
-        { model | state = Untangling updatedUntangling, debug = dbg }
-    _ -> model 
+  if model.aligned then 
+    model 
+  else if model.untangled then 
+    model 
+  else if model.untangling then 
+    updateUntangling model 
+  else 
+    startUntangling model 
 
 updateTogglePlay : Model -> Model
 updateTogglePlay model = 
@@ -1974,13 +1957,7 @@ toLightElement maxLight scale (xPos, yPos) light =
 toSvg : Model -> Html Msg 
 toSvg model = 
   let
-    grid = 
-      case model.state of 
-        Initial _ -> Dict.empty 
-        Untangling untangling -> untangling.grid 
-        Untangled untangled -> untangled.grid  
-    elements = 
-      grid |> Dict.toList |> List.map (\(pos, light) -> toLightElement 2026 10 pos light)
+    elements = model.grid |> Dict.toList |> List.map (\(pos, light) -> toLightElement 2026 10 pos light)
   in 
     Svg.svg
       [ viewBox ("0 0 410 410")
@@ -1990,6 +1967,15 @@ toSvg model =
       ]
       elements
 
+getPositionOf : LightId -> Dict Pos LightId -> Maybe Pos 
+getPositionOf light grid = 
+  let 
+    dict = Dict.filter (\p id -> id == light) grid 
+  in 
+    if Dict.isEmpty dict then Nothing 
+    else 
+      dict |> Dict.keys |> List.head  
+    
 view : Model -> Html Msg
 view model =
   let
@@ -1999,68 +1985,18 @@ view model =
         Sample -> "24px"
         Input -> "8px"
     playButtonText = 
-      case model.state of 
-        Initial _ -> "Untangle"
-        Untangling _ -> "Untangle..."
-        _ -> "Align"
-    -- circles = 
-    --   case model.state of 
-    --     Initial _ -> []
-    --     Untangling untangling -> untangling.remainingSquares
-    --     _ -> []
-    lookup = 
-      case model.state of 
-        Initial initial -> initial.lookup 
-        _ -> Dict.empty 
-    border = findBorder lookup 
-    (deb, squares) = findSquares lookup 
-    -- defaultUntangling = 
-    --   { topCorner = (0, 0)
-    --   , position = (0, 0)
-    --   , delta = (0, -1)
-    --   , dim = 0
-    --   , untangled = False 
-    --   , currentSquare = []
-    --   , remainingSquares = []
-    --   , grid = Dict.empty }
-    -- (debugUntangling, untanglingResponse) = 
-    --   case model.state of 
-    --     Initial initial -> startUntangling initial
-    --     _ -> ("...", defaultUntangling) 
-    -- updatedUntangling 
-    grid = 
-      case model.state of 
-        Initial _ -> Dict.empty 
-        Untangling untangling -> untangling.grid 
-        Untangled untangled -> untangled.grid 
+      if model.untangled then "Align" else "Untangle"
+    lookup = model.lookup 
+    grid = model.grid 
     debug = model.debug ++ String.fromInt (Dict.size grid)
-    -- debug2 = "CIRCLES " ++ String.fromInt (List.length circles)
-    -- debug3 = "LOOKUP " ++ String.fromInt (Dict.size lookup)
-    -- debug4 = "BORDER " ++ String.fromInt (List.length border)
-    -- debug5 = "SQUARES " ++ String.fromInt (List.length squares)
-    -- debug6 = "DEB " ++ deb
-    -- debug7 = "UNTANGLE " ++ debugUntangling
-    -- debug8 = "CURRENT SQUARE [" ++ String.fromInt (List.length untanglingResponse.currentSquare) ++ "]"
-    -- debug9 = "REM SQUARES [" ++ String.fromInt (List.length untanglingResponse.remainingSquares) ++ "]"
-    -- debug10 =
-    --   let 
-    --     (x, y) = untanglingResponse.topCorner
-    --   in 
-    --     "TOP CORNER [" ++ String.fromInt x ++ "," ++ String.fromInt y ++ "]"
-    -- debug11 =
-    --   let 
-    --     (x, y) = untanglingResponse.position
-    --   in 
-    --     "POSITION [" ++ String.fromInt x ++ "," ++ String.fromInt y ++ "]"
-    -- debug12 =
-    --   let 
-    --     (x, y) = untanglingResponse.delta
-    --   in 
-    --     "DELTA [" ++ String.fromInt x ++ "," ++ String.fromInt y ++ "]"
-    -- debug13 = "DIM [" ++ String.fromInt untanglingResponse.dim ++ "]"
-    -- debug14 = "?"
-    -- debug15 = "?"
-    -- debug16 = "?"
+    middleLightStr = 
+      case model.middleLight of 
+        Just light -> String.fromInt light 
+        Nothing -> "?"
+    pos2026Str = 
+      case model.position2026 of
+        Just (x, y) -> "(" ++ String.fromInt x ++ "," ++ String.fromInt y ++ ")" 
+        Nothing -> "(?, ?)"
   in 
     Html.table 
       [ Html.Attributes.align "center"
@@ -2119,6 +2055,19 @@ view model =
                 [ Html.Attributes.style "width" "80px", onClick Step ] 
                 [ Html.text "Step" ]
             ] ]
+      , Html.tr 
+          []
+          [ Html.td 
+              [ Html.Attributes.align "center"
+              , Html.Attributes.style "font-family" "Courier New"
+              , Html.Attributes.style "font-size" "16px"
+              , Html.Attributes.style "padding-top" "10px" ] 
+              [ 
+                Html.div [] [ Html.text ("Middle: " ++ middleLightStr) ]
+              , Html.div [] [ Html.text ("2026: " ++ pos2026Str) ]
+              , Html.div [] [ Html.text ("Aligned: " ++ if model.aligned then "True" else "False") ]
+              -- , Html.div [] [ Html.text debugStr ]
+              ] ]
       , Html.tr 
           []
           [ Html.td 
