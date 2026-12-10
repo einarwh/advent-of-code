@@ -13,7 +13,7 @@ import Svg.Attributes exposing (..)
 import Time
 
 defaultTickInterval : Float
-defaultTickInterval = 100
+defaultTickInterval = 4
 
 -- MAIN
 
@@ -63,14 +63,41 @@ type alias Model =
   , tickInterval : Float 
   , debug : String }
 
-sample : String
-sample = """7-8
+sample0 : String
+sample0 = """7-8
 6-9,8
 1-4,6
 5-7,6,2
 9-2,4
 3-1
 8-3"""
+
+sample : String 
+sample = """1-2,6
+2-1,3,7
+3-2,4,8
+4-3,5,9
+5-4,10
+6-1,7,11
+7-2,6,8,12
+8-3,7,9,13
+9-4,8,10,14
+10-5,9,15
+11-6,12,16
+12-7,11,13,17
+13-8,12,14,18
+14-9,13,15,19
+15-10,14,20
+16-11,17,21
+17-12,16,18,22
+18-13,17,19,23
+19-14,18,20,24
+20-15,19,25
+21-16,22
+22-17,21,23
+23-18,22,24
+24-19,23,25
+25-20,24"""
 
 input : String
 input = """78-417,427
@@ -1849,7 +1876,7 @@ updateUntangling untangling =
         square :: rest -> 
           let 
             dim = List.length square // 4
-            (x, y) = untangling.position 
+            (x, y) = untangling.topCorner 
             pos = (x + 1, y + 1)
           in 
             { untangling 
@@ -1874,15 +1901,15 @@ updateStep model =
       in 
         { model | state = newState, debug = model.debug ++ "initial -> untangling!"}
     Untangling untangling -> 
-      {model | debug = model.debug ++ "x"} 
-      -- let 
-      --   dbg = 
-      --     if model.debug == "initial -> untangling" then "."
-      --     else model.debug ++ "."
-      --   updatedUntangling = untangling 
-      --   size = updatedUntangling.grid |> Dict.size 
-      -- in 
-      --   { model | state = Untangling updatedUntangling, debug = dbg, paused = True }
+      -- {model | debug = model.debug ++ "x"} 
+      let 
+        dbg = model.debug
+          -- if model.debug == "initial -> untangling" then "."
+          -- else model.debug ++ "."
+        updatedUntangling = updateUntangling untangling 
+        size = updatedUntangling.grid |> Dict.size 
+      in 
+        { model | state = Untangling updatedUntangling, debug = dbg }
     _ -> model 
 
 updateTogglePlay : Model -> Model
@@ -1923,18 +1950,25 @@ subscriptions model =
 
 -- VIEW
 
-toLightElement : Float -> Pos -> LightId -> Html Msg 
-toLightElement scale (xPos, yPos) light = 
+toLightElement : Int -> Int -> Pos -> LightId -> Html Msg 
+toLightElement maxLight scale (xPos, yPos) light = 
   let 
-    xVal = scale * toFloat xPos - 1.5
-    yVal = scale * toFloat yPos - 1.5
+    xVal = scale * xPos
+    yVal = scale * yPos 
+    sideStr = String.fromInt scale 
+    opacity = toFloat light / toFloat maxLight 
+    opacityStr = String.fromFloat opacity
+    colorStr = 
+      if opacity == 1 then "yellow"
+      else "currentColor"
   in
     Svg.rect
-      [ Svg.Attributes.x (String.fromFloat xVal)
-      , Svg.Attributes.y (String.fromFloat yVal)
-      , Svg.Attributes.width "3" 
-      , Svg.Attributes.height "3"
-      , Svg.Attributes.fill "red" ]
+      [ Svg.Attributes.x (String.fromInt xVal)
+      , Svg.Attributes.y (String.fromInt yVal)
+      , Svg.Attributes.width sideStr
+      , Svg.Attributes.height sideStr
+      , Svg.Attributes.opacity opacityStr
+      , Svg.Attributes.fill colorStr ]
       []
 
 toSvg : Model -> Html Msg 
@@ -1943,16 +1977,15 @@ toSvg model =
     grid = 
       case model.state of 
         Initial _ -> Dict.empty 
-        -- Untangling untangling -> untangling.grid 
-        -- Untangled untangled -> untangled.grid  
-        _ -> Dict.empty
+        Untangling untangling -> untangling.grid 
+        Untangled untangled -> untangled.grid  
     elements = 
-      grid |> Dict.toList |> List.map (\(pos, light) -> toLightElement 10 pos light)
+      grid |> Dict.toList |> List.map (\(pos, light) -> toLightElement 2026 10 pos light)
   in 
     Svg.svg
-      [ viewBox ("0 0 500 500")
-      , width "500"
-      , height "500"
+      [ viewBox ("0 0 410 410")
+      , width "410"
+      , height "410"
       -- , Svg.Attributes.style "background-color:white" 
       ]
       elements
@@ -1995,12 +2028,12 @@ view model =
     --     Initial initial -> startUntangling initial
     --     _ -> ("...", defaultUntangling) 
     -- updatedUntangling 
-    -- grid = 
-    --   case model.state of 
-    --     Initial _ -> Dict.empty 
-    --     Untangling untangling -> untangling.grid 
-    --     Untangled untangled -> untangled.grid 
-    debug = model.debug -- ++ String.fromInt (Dict.size grid)
+    grid = 
+      case model.state of 
+        Initial _ -> Dict.empty 
+        Untangling untangling -> untangling.grid 
+        Untangled untangled -> untangled.grid 
+    debug = model.debug ++ String.fromInt (Dict.size grid)
     -- debug2 = "CIRCLES " ++ String.fromInt (List.length circles)
     -- debug3 = "LOOKUP " ++ String.fromInt (Dict.size lookup)
     -- debug4 = "BORDER " ++ String.fromInt (List.length border)
