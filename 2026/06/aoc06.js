@@ -2727,7 +2727,7 @@ var _VirtualDom_mapEventTuple = F2(function(func, tuple)
 var _VirtualDom_mapEventRecord = F2(function(func, record)
 {
 	return {
-		q: func(record.q),
+		r: func(record.r),
 		ac: record.ac,
 		_: record._
 	}
@@ -2997,7 +2997,7 @@ function _VirtualDom_makeCallback(eventNode, initialHandler)
 		// 3 = Custom
 
 		var value = result.a;
-		var message = !tag ? value : tag < 3 ? value.a : value.q;
+		var message = !tag ? value : tag < 3 ? value.a : value.r;
 		var stopPropagation = tag == 1 ? value.b : tag == 3 && value.ac;
 		var currentEventNode = (
 			stopPropagation && event.stopPropagation(),
@@ -5866,7 +5866,7 @@ var $author$project$Main$initModel = function (dataSource) {
 	var lookup = $author$project$Main$toDictionary(
 		A2($elm$core$List$map, $author$project$Main$parseLine, lines));
 	return {
-		u: false,
+		p: false,
 		R: false,
 		A: _List_Nil,
 		S: dataSource,
@@ -5881,7 +5881,7 @@ var $author$project$Main$initModel = function (dataSource) {
 		K: _Utils_Tuple2(0, 0),
 		x: $elm$core$Maybe$Nothing,
 		L: _List_Nil,
-		s: $author$project$Main$defaultUntangleTickInterval,
+		t: $author$project$Main$defaultUntangleTickInterval,
 		O: _Utils_Tuple2(0, 0),
 		V: _Utils_Tuple2(0, false),
 		E: false,
@@ -6147,7 +6147,7 @@ var $elm$core$Platform$Sub$none = $elm$core$Platform$Sub$batch(_List_Nil);
 var $author$project$Main$subscriptions = function (model) {
 	var tickSub = model.j ? $elm$core$Platform$Sub$none : A2(
 		$elm$time$Time$every,
-		model.s,
+		model.t,
 		function (_v0) {
 			return 0;
 		});
@@ -6654,7 +6654,7 @@ var $author$project$Main$updateAligning = function (model) {
 	return _Utils_update(
 		model,
 		{
-			u: aligned,
+			p: aligned,
 			R: true,
 			k: transformedGrid,
 			J: alignmentOffset,
@@ -6688,7 +6688,7 @@ var $author$project$Main$updateUntangling = function (untangling) {
 					U: $elm$core$Maybe$Just(it),
 					j: true,
 					x: position2026,
-					s: $author$project$Main$defaultAlignTickInterval,
+					t: $author$project$Main$defaultAlignTickInterval,
 					E: true
 				});
 		} else {
@@ -6741,12 +6741,12 @@ var $author$project$Main$updateUntangling = function (untangling) {
 	}
 };
 var $author$project$Main$updateStep = function (model) {
-	return model.u ? model : (model.E ? (model.u ? _Utils_update(
+	return model.p ? model : (model.E ? (model.p ? _Utils_update(
 		model,
-		{u: true, j: true}) : $author$project$Main$updateAligning(model)) : (model.W ? $author$project$Main$updateUntangling(model) : $author$project$Main$startUntangling(model)));
+		{p: true, j: true}) : $author$project$Main$updateAligning(model)) : (model.W ? $author$project$Main$updateUntangling(model) : $author$project$Main$startUntangling(model)));
 };
 var $author$project$Main$updateTogglePlay = function (model) {
-	var paused = !model.j;
+	var paused = model.p || (!model.j);
 	return _Utils_update(
 		model,
 		{j: paused});
@@ -6770,13 +6770,13 @@ var $author$project$Main$update = F2(
 				return _Utils_Tuple2(
 					_Utils_update(
 						model,
-						{s: model.s / 2}),
+						{t: model.t / 2}),
 					$elm$core$Platform$Cmd$none);
 			case 4:
 				return _Utils_Tuple2(
 					_Utils_update(
 						model,
-						{s: model.s * 2}),
+						{t: model.t * 2}),
 					$elm$core$Platform$Cmd$none);
 			case 2:
 				return _Utils_Tuple2(
@@ -7172,7 +7172,7 @@ var $author$project$Main$view = function (model) {
 								_List_fromArray(
 									[
 										$elm$html$Html$text(
-										'Aligned: ' + (model.u ? 'True' : 'False'))
+										'Aligned: ' + (model.p ? 'True' : 'False'))
 									]))
 							]))
 					])),

@@ -2016,7 +2016,7 @@ updateStep model =
 updateTogglePlay : Model -> Model
 updateTogglePlay model = 
   let 
-    paused = not model.paused
+    paused = model.aligned || not model.paused
   in 
     { model | paused = paused }
 
@@ -2096,7 +2096,6 @@ toAlignmentElement scale (xOff, yOff) (xGrid, yGrid) (xAlign, yAlign) =
     (x, y) = (xGrid + xOff, yGrid + yOff)
     aligned = (x, y) == (xAlign, yAlign)
     sideStr = "10"
-    -- strokeColor = if aligned then "#5cff5f" else "#ff6666"
     cssClass = if aligned then "draw-bright-green adaptive" else "draw-bright-red adaptive"
   in 
     Svg.rect
