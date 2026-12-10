@@ -12,8 +12,15 @@ import Svg exposing (Svg)
 import Svg.Attributes exposing (..)
 import Time
 
-defaultTickInterval : Float
-defaultTickInterval = 5
+defaultUntangleTickInterval : Float
+defaultUntangleTickInterval = 5
+
+defaultAlignTickInterval : Float
+defaultAlignTickInterval = 3000
+
+alignmentPosLight1 = (47, 30)
+alignmentPosLight2 = (29, 59)
+alignmentPosLight3 = (56, 35)
 
 -- MAIN
 
@@ -44,11 +51,14 @@ type alias Model =
   , currentSquare : Square
   , remainingSquares : List Square
   , grid : Dict Pos LightId
+  , transformations : (Int, Bool)
   , middleLight : Maybe LightId
   , position2026 : Maybe Pos 
   , untangling : Bool 
   , untangled : Bool 
+  , aligning : Bool 
   , aligned : Bool 
+  , offset : Pos
   , paused : Bool 
   , tickInterval : Float 
   , debug : String }
@@ -1706,14 +1716,17 @@ initModel dataSource =
     , dim = 0
     , untangling = False
     , untangled = False
+    , aligning = False 
     , aligned = False 
+    , offset = (0, 0)
     , currentSquare = []
     , remainingSquares = []
     , middleLight = Nothing
     , position2026 = Nothing
     , grid = Dict.empty
+    , transformations = (0, False)
     , paused = True 
-    , tickInterval = defaultTickInterval 
+    , tickInterval = defaultUntangleTickInterval 
     , debug = "?" }
 
 init : () -> (Model, Cmd Msg)
@@ -1825,6 +1838,69 @@ findSquares lookup =
   in 
     findSquaresLoop lookup Set.empty border [border] []
 
+-- let findLight light grid = 
+--     Map.findKey (fun _ v -> v = light) grid 
+
+-- let rotateAround center = 
+--     Map.mapKey (fun (x, y) -> y, 2 * center - x)
+
+-- let rotate (grid : Map<int*int, int>) =
+--     let max = grid.Keys |> Seq.max |> fst
+--     rotateAround (max / 2) grid 
+
+-- let shift (dx, dy) = 
+--     Map.mapKey (fun (x, y) -> x + dx, y + dy)
+
+-- let mirror = 
+--     Map.mapKey (fun (x, y) -> y, x)
+
+-- let alignPos1 (x1, y1) grid = 
+--     let _x1, _y1 = findLight 1 grid 
+--     let dx, dy = x1 - _x1, y1 - _y1 
+--     shift (dx, dy) grid 
+
+-- let isAligned pos1 pos2 pos3 grid = 
+--     findLight 1 grid = pos1 && findLight 2 grid = pos2 && findLight 3 grid = pos3 
+
+mapGridKeys : (Pos -> Pos) -> Dict Pos LightId -> Dict Pos LightId 
+mapGridKeys mapping grid = 
+  grid 
+  |> Dict.toList
+  |> List.map (\(k, v) -> (mapping k, v))
+  |> Dict.fromList 
+
+rotateAround : Int -> Dict Pos LightId -> Dict Pos LightId 
+rotateAround center grid = 
+  grid |> mapGridKeys (\(x, y) -> (y, 2 * center - x))
+
+rotateGrid : Dict Pos LightId -> Dict Pos LightId 
+rotateGrid grid = 
+  let 
+    maxCoord = Dict.keys grid |> List.maximum |> Maybe.withDefault (0, 0) |> Tuple.first 
+  in 
+    rotateAround (maxCoord // 2) grid 
+
+flipGrid : Dict Pos LightId -> Dict Pos LightId 
+flipGrid grid = 
+  grid |> mapGridKeys (\(x, y) -> (y, x))
+
+shiftGrid : Pos -> Dict Pos LightId -> Dict Pos LightId 
+shiftGrid (dx, dy) grid = 
+  grid |> mapGridKeys (\(x, y) -> (x + dx, y + dy))
+
+getTransformationFunction : (Int, Bool) -> ((Int, Bool), (Dict Pos LightId -> Dict Pos LightId)) 
+getTransformationFunction (rotations, flipped) = 
+  if rotations < 3 then 
+    ((rotations + 1, flipped), rotateGrid)
+  else if not flipped then 
+    ((0, True), flipGrid)
+  else 
+    ((rotations, flipped), \g -> g)
+
+tryAlign : Int -> Bool -> Dict Pos LightId -> (Bool, Dict Pos LightId)
+tryAlign rotations flipped grid = 
+  (False, Dict.empty)
+
 startUntangling : Model -> Model  
 startUntangling model = 
   let 
@@ -1852,7 +1928,13 @@ updateUntangling untangling =
         position2026 = if it == 2026 then Just (x, y) else untangling.position2026
       in 
         if untangling.dim == 0 then 
-          { untangling | grid = updatedGrid, position2026 = position2026, middleLight = Just it, untangled = True, paused = True }
+          { untangling 
+          | grid = updatedGrid
+          , position2026 = position2026
+          , middleLight = Just it
+          , untangled = True
+          , tickInterval = defaultAlignTickInterval
+          , paused = True }
         else 
           let 
             (x0, y0) = untangling.topCorner
@@ -1884,12 +1966,46 @@ updateUntangling untangling =
             , currentSquare = square
             , remainingSquares = rest }
 
+getAlignmentOffset : Dict Pos LightId -> Pos 
+getAlignmentOffset grid = 
+  let 
+    (x1, y1) = alignmentPosLight1
+    (xx1, yy1) = findLightPosition 1 grid 
+  in 
+    (x1 - xx1, y1 - yy1)
+
+isAligned : Dict Pos LightId -> Bool
+isAligned grid = 
+  let 
+    light1Pos = findLightPosition 1 grid 
+    light2Pos = findLightPosition 2 grid 
+    light3Pos = findLightPosition 3 grid 
+  in 
+    light1Pos == alignmentPosLight1 && light2Pos == alignmentPosLight2 && light3Pos == alignmentPosLight3
+
+updateAligning : Model -> Model
+updateAligning model = 
+  let 
+    (transformations, fn) = getTransformationFunction model.transformations
+    transformedGrid = fn model.grid 
+    alignmentOffset = getAlignmentOffset transformedGrid 
+    maybeAlignedGrid = shiftGrid alignmentOffset transformedGrid
+    aligned = isAligned maybeAlignedGrid 
+  in 
+    { model 
+    | grid = transformedGrid
+    , transformations = transformations
+    , offset = alignmentOffset
+    , position2026 = tryFindLightPosition 2026 maybeAlignedGrid
+    , aligning = True
+    , aligned = aligned }
+
 updateStep : Model -> Model
 updateStep model = 
   if model.aligned then 
     model 
   else if model.untangled then 
-    model 
+    updateAligning model 
   else if model.untangling then 
     updateUntangling model 
   else 
@@ -1933,8 +2049,8 @@ subscriptions model =
 
 -- VIEW
 
-toLightElement : Int -> Int -> Pos -> LightId -> Html Msg 
-toLightElement maxLight scale (xPos, yPos) light = 
+toLightElement : Int -> Int -> Pos -> Pos -> LightId -> Html Msg 
+toLightElement maxLight scale (xOff, yOff) (xPos, yPos) light = 
   let 
     xVal = scale * xPos
     yVal = scale * yPos 
@@ -1944,6 +2060,8 @@ toLightElement maxLight scale (xPos, yPos) light =
     colorStr = 
       if opacity == 1 then "yellow"
       else "currentColor"
+    titleText = "(" ++ String.fromInt (xPos + xOff) ++ "," ++ String.fromInt (yPos + yOff) ++ "):" ++ String.fromInt light 
+    titleElement = Svg.title [] [ Html.text titleText ]
   in
     Svg.rect
       [ Svg.Attributes.x (String.fromInt xVal)
@@ -1952,12 +2070,51 @@ toLightElement maxLight scale (xPos, yPos) light =
       , Svg.Attributes.height sideStr
       , Svg.Attributes.opacity opacityStr
       , Svg.Attributes.fill colorStr ]
+      [
+        titleElement
+      ]
+
+toAlignmentElement : Int -> Pos -> Pos -> Pos -> Html Msg
+toAlignmentElement scale (xOff, yOff) (xGrid, yGrid) (xAlign, yAlign) = 
+  let 
+    xVal = scale * xGrid
+    yVal = scale * yGrid
+    (x, y) = (xGrid + xOff, yGrid + yOff)
+    aligned = (x, y) == (xAlign, yAlign)
+    sideStr = "10"
+    strokeColor = if aligned then "#5cff5f" else "#ff6666"
+  in 
+    Svg.rect
+      [ Svg.Attributes.x (String.fromInt xVal)
+      , Svg.Attributes.y (String.fromInt yVal)
+      , Svg.Attributes.width sideStr
+      , Svg.Attributes.height sideStr
+      , Svg.Attributes.strokeWidth "1"
+      , Svg.Attributes.stroke strokeColor
+      , Svg.Attributes.fill "none" ]
       []
+
+toAlignmentElementList : Int -> Pos -> Dict Pos LightId -> List (Html Msg) 
+toAlignmentElementList scale offset grid = 
+  let 
+    light1Pos = findLightPosition 1 grid 
+    light2Pos = findLightPosition 2 grid 
+    light3Pos = findLightPosition 3 grid 
+  in 
+    [ toAlignmentElement scale offset light1Pos alignmentPosLight1
+    , toAlignmentElement scale offset light2Pos alignmentPosLight2
+    , toAlignmentElement scale offset light3Pos alignmentPosLight3 ]
 
 toSvg : Model -> Html Msg 
 toSvg model = 
   let
-    elements = model.grid |> Dict.toList |> List.map (\(pos, light) -> toLightElement 2026 10 pos light)
+    gridElements = 
+      model.grid 
+      |> Dict.toList 
+      |> List.map (\(pos, light) -> toLightElement 2026 10 model.offset pos light)
+    alignmentElements = 
+      if model.aligning then toAlignmentElementList 10 model.offset model.grid else []
+    elements = gridElements ++ alignmentElements
   in 
     Svg.svg
       [ viewBox ("0 0 410 410")
@@ -1967,15 +2124,19 @@ toSvg model =
       ]
       elements
 
-getPositionOf : LightId -> Dict Pos LightId -> Maybe Pos 
-getPositionOf light grid = 
+tryFindLightPosition : LightId -> Dict Pos LightId -> Maybe Pos 
+tryFindLightPosition light grid = 
   let 
     dict = Dict.filter (\p id -> id == light) grid 
   in 
     if Dict.isEmpty dict then Nothing 
     else 
       dict |> Dict.keys |> List.head  
-    
+
+findLightPosition : LightId -> Dict Pos LightId -> Pos 
+findLightPosition light grid = 
+  tryFindLightPosition light grid |> Maybe.withDefault (0, 0)
+
 view : Model -> Html Msg
 view model =
   let
@@ -2060,8 +2221,7 @@ view model =
           [ Html.td 
               [ Html.Attributes.align "center"
               , Html.Attributes.style "font-family" "Courier New"
-              , Html.Attributes.style "font-size" "16px"
-              , Html.Attributes.style "padding-top" "10px" ] 
+              , Html.Attributes.style "font-size" "16px" ] 
               [ 
                 Html.div [] [ Html.text ("Middle: " ++ middleLightStr) ]
               , Html.div [] [ Html.text ("2026: " ++ pos2026Str) ]

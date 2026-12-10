@@ -784,11 +784,11 @@ function _Debug_crash_UNUSED(identifier, fact1, fact2, fact3, fact4)
 
 function _Debug_regionToString(region)
 {
-	if (region.Z.I === region.ad.I)
+	if (region.ab.J === region.ag.J)
 	{
-		return 'on line ' + region.Z.I;
+		return 'on line ' + region.ab.J;
 	}
-	return 'on lines ' + region.Z.I + ' through ' + region.ad.I;
+	return 'on lines ' + region.ab.J + ' through ' + region.ag.J;
 }
 
 
@@ -1861,9 +1861,9 @@ var _Platform_worker = F4(function(impl, flagDecoder, debugMetadata, args)
 	return _Platform_initialize(
 		flagDecoder,
 		args,
-		impl.aK,
+		impl.aM,
+		impl.aU,
 		impl.aS,
-		impl.aQ,
 		function() { return function() {} }
 	);
 });
@@ -2727,9 +2727,9 @@ var _VirtualDom_mapEventTuple = F2(function(func, tuple)
 var _VirtualDom_mapEventRecord = F2(function(func, record)
 {
 	return {
-		o: func(record.o),
-		_: record._,
-		X: record.X
+		p: func(record.p),
+		ac: record.ac,
+		_: record._
 	}
 });
 
@@ -2997,11 +2997,11 @@ function _VirtualDom_makeCallback(eventNode, initialHandler)
 		// 3 = Custom
 
 		var value = result.a;
-		var message = !tag ? value : tag < 3 ? value.a : value.o;
-		var stopPropagation = tag == 1 ? value.b : tag == 3 && value._;
+		var message = !tag ? value : tag < 3 ? value.a : value.p;
+		var stopPropagation = tag == 1 ? value.b : tag == 3 && value.ac;
 		var currentEventNode = (
 			stopPropagation && event.stopPropagation(),
-			(tag == 2 ? value.b : tag == 3 && value.X) && event.preventDefault(),
+			(tag == 2 ? value.b : tag == 3 && value._) && event.preventDefault(),
 			eventNode
 		);
 		var tagger;
@@ -3951,11 +3951,11 @@ var _Browser_element = _Debugger_element || F4(function(impl, flagDecoder, debug
 	return _Platform_initialize(
 		flagDecoder,
 		args,
-		impl.aK,
+		impl.aM,
+		impl.aU,
 		impl.aS,
-		impl.aQ,
 		function(sendToApp, initialModel) {
-			var view = impl.aT;
+			var view = impl.aV;
 			/**/
 			var domNode = args['node'];
 			//*/
@@ -3987,12 +3987,12 @@ var _Browser_document = _Debugger_document || F4(function(impl, flagDecoder, deb
 	return _Platform_initialize(
 		flagDecoder,
 		args,
-		impl.aK,
+		impl.aM,
+		impl.aU,
 		impl.aS,
-		impl.aQ,
 		function(sendToApp, initialModel) {
-			var divertHrefToApp = impl.Y && impl.Y(sendToApp)
-			var view = impl.aT;
+			var divertHrefToApp = impl.aa && impl.aa(sendToApp)
+			var view = impl.aV;
 			var title = _VirtualDom_doc.title;
 			var bodyNode = _VirtualDom_doc.body;
 			var currNode = _VirtualDom_virtualize(bodyNode);
@@ -4000,12 +4000,12 @@ var _Browser_document = _Debugger_document || F4(function(impl, flagDecoder, deb
 			{
 				_VirtualDom_divertHrefToApp = divertHrefToApp;
 				var doc = view(model);
-				var nextNode = _VirtualDom_node('body')(_List_Nil)(doc.aD);
+				var nextNode = _VirtualDom_node('body')(_List_Nil)(doc.aF);
 				var patches = _VirtualDom_diff(currNode, nextNode);
 				bodyNode = _VirtualDom_applyPatches(bodyNode, currNode, patches, sendToApp);
 				currNode = nextNode;
 				_VirtualDom_divertHrefToApp = 0;
-				(title !== doc.aR) && (_VirtualDom_doc.title = title = doc.aR);
+				(title !== doc.aT) && (_VirtualDom_doc.title = title = doc.aT);
 			});
 		}
 	);
@@ -4061,12 +4061,12 @@ function _Browser_makeAnimator(model, draw)
 
 function _Browser_application(impl)
 {
-	var onUrlChange = impl.aM;
-	var onUrlRequest = impl.aN;
+	var onUrlChange = impl.aO;
+	var onUrlRequest = impl.aP;
 	var key = function() { key.a(onUrlChange(_Browser_getUrl())); };
 
 	return _Browser_document({
-		Y: function(sendToApp)
+		aa: function(sendToApp)
 		{
 			key.a = sendToApp;
 			_Browser_window.addEventListener('popstate', key);
@@ -4082,9 +4082,9 @@ function _Browser_application(impl)
 					var next = $elm$url$Url$fromString(href).a;
 					sendToApp(onUrlRequest(
 						(next
-							&& curr.aq === next.aq
-							&& curr.ah === next.ah
-							&& curr.an.a === next.an.a
+							&& curr.as === next.as
+							&& curr.ak === next.ak
+							&& curr.ap.a === next.ap.a
 						)
 							? $elm$browser$Browser$Internal(next)
 							: $elm$browser$Browser$External(href)
@@ -4092,13 +4092,13 @@ function _Browser_application(impl)
 				}
 			});
 		},
-		aK: function(flags)
+		aM: function(flags)
 		{
-			return A3(impl.aK, flags, _Browser_getUrl(), key);
+			return A3(impl.aM, flags, _Browser_getUrl(), key);
 		},
-		aT: impl.aT,
-		aS: impl.aS,
-		aQ: impl.aQ
+		aV: impl.aV,
+		aU: impl.aU,
+		aS: impl.aS
 	});
 }
 
@@ -4164,17 +4164,17 @@ var _Browser_decodeEvent = F2(function(decoder, event)
 function _Browser_visibilityInfo()
 {
 	return (typeof _VirtualDom_doc.hidden !== 'undefined')
-		? { aI: 'hidden', aE: 'visibilitychange' }
+		? { aK: 'hidden', aG: 'visibilitychange' }
 		:
 	(typeof _VirtualDom_doc.mozHidden !== 'undefined')
-		? { aI: 'mozHidden', aE: 'mozvisibilitychange' }
+		? { aK: 'mozHidden', aG: 'mozvisibilitychange' }
 		:
 	(typeof _VirtualDom_doc.msHidden !== 'undefined')
-		? { aI: 'msHidden', aE: 'msvisibilitychange' }
+		? { aK: 'msHidden', aG: 'msvisibilitychange' }
 		:
 	(typeof _VirtualDom_doc.webkitHidden !== 'undefined')
-		? { aI: 'webkitHidden', aE: 'webkitvisibilitychange' }
-		: { aI: 'hidden', aE: 'visibilitychange' };
+		? { aK: 'webkitHidden', aG: 'webkitvisibilitychange' }
+		: { aK: 'hidden', aG: 'visibilitychange' };
 }
 
 
@@ -4255,12 +4255,12 @@ var _Browser_call = F2(function(functionName, id)
 function _Browser_getViewport()
 {
 	return {
-		au: _Browser_getScene(),
-		ax: {
-			az: _Browser_window.pageXOffset,
-			aA: _Browser_window.pageYOffset,
-			ay: _Browser_doc.documentElement.clientWidth,
-			ag: _Browser_doc.documentElement.clientHeight
+		aw: _Browser_getScene(),
+		az: {
+			aB: _Browser_window.pageXOffset,
+			aC: _Browser_window.pageYOffset,
+			aA: _Browser_doc.documentElement.clientWidth,
+			aj: _Browser_doc.documentElement.clientHeight
 		}
 	};
 }
@@ -4270,8 +4270,8 @@ function _Browser_getScene()
 	var body = _Browser_doc.body;
 	var elem = _Browser_doc.documentElement;
 	return {
-		ay: Math.max(body.scrollWidth, body.offsetWidth, elem.scrollWidth, elem.offsetWidth, elem.clientWidth),
-		ag: Math.max(body.scrollHeight, body.offsetHeight, elem.scrollHeight, elem.offsetHeight, elem.clientHeight)
+		aA: Math.max(body.scrollWidth, body.offsetWidth, elem.scrollWidth, elem.offsetWidth, elem.clientWidth),
+		aj: Math.max(body.scrollHeight, body.offsetHeight, elem.scrollHeight, elem.offsetHeight, elem.clientHeight)
 	};
 }
 
@@ -4294,15 +4294,15 @@ function _Browser_getViewportOf(id)
 	return _Browser_withNode(id, function(node)
 	{
 		return {
-			au: {
-				ay: node.scrollWidth,
-				ag: node.scrollHeight
+			aw: {
+				aA: node.scrollWidth,
+				aj: node.scrollHeight
 			},
-			ax: {
-				az: node.scrollLeft,
-				aA: node.scrollTop,
-				ay: node.clientWidth,
-				ag: node.clientHeight
+			az: {
+				aB: node.scrollLeft,
+				aC: node.scrollTop,
+				aA: node.clientWidth,
+				aj: node.clientHeight
 			}
 		};
 	});
@@ -4332,18 +4332,18 @@ function _Browser_getElement(id)
 		var x = _Browser_window.pageXOffset;
 		var y = _Browser_window.pageYOffset;
 		return {
-			au: _Browser_getScene(),
-			ax: {
-				az: x,
-				aA: y,
-				ay: _Browser_doc.documentElement.clientWidth,
-				ag: _Browser_doc.documentElement.clientHeight
+			aw: _Browser_getScene(),
+			az: {
+				aB: x,
+				aC: y,
+				aA: _Browser_doc.documentElement.clientWidth,
+				aj: _Browser_doc.documentElement.clientHeight
 			},
-			aG: {
-				az: x + rect.left,
-				aA: y + rect.top,
-				ay: rect.width,
-				ag: rect.height
+			aI: {
+				aB: x + rect.left,
+				aC: y + rect.top,
+				aA: rect.width,
+				aj: rect.height
 			}
 		};
 	});
@@ -4928,7 +4928,7 @@ var $elm$url$Url$Http = 0;
 var $elm$url$Url$Https = 1;
 var $elm$url$Url$Url = F6(
 	function (protocol, host, port_, path, query, fragment) {
-		return {af: fragment, ah: host, al: path, an: port_, aq: protocol, ar: query};
+		return {ai: fragment, ak: host, an: path, ap: port_, as: protocol, at: query};
 	});
 var $elm$core$String$contains = _String_contains;
 var $elm$core$String$length = _String_length;
@@ -5208,7 +5208,7 @@ var $elm$core$Task$perform = F2(
 	});
 var $elm$browser$Browser$element = _Browser_element;
 var $author$project$Main$Input = 0;
-var $author$project$Main$defaultTickInterval = 5;
+var $author$project$Main$defaultUntangleTickInterval = 5;
 var $elm$core$Dict$RBEmpty_elm_builtin = {$: -2};
 var $elm$core$Dict$empty = $elm$core$Dict$RBEmpty_elm_builtin;
 var $author$project$Main$input = '78-417,427\n821-1308\n1013-249\n1344-1237,724,868\n1579-949,1527,359\n396-576,88\n1099-78,507,25\n1180-480,85\n1655-1315\n1141-1412,1589,1298\n932-1530\n1475-1038,810\n822-153\n1220-1419\n731-622,1496,1534\n738-1366\n76-497,270\n898-421,1531\n205-317,1292,1408\n637-498,1492\n1431-428,1616,1342,1612\n896-702\n1118-113\n616-9,737,760\n1153-1306\n334-196,1098,853\n1032-881,1196,287\n67-1629,27,791\n828-1003\n1071-274,328,626\n132-493,141,1601\n1541-559,756,809\n1571-1230\n1661-1235,567\n83-136,969,316\n73-1320,694\n1101-1165,475\n1437-1023,1008\n995-893,575\n683-528\n1352-1647,948,98,968\n1481-14\n689-1186,1207,940\n470-1214,1568\n1216-104,693,299\n45-263,1470\n1558-73\n34-273,271,451,1679\n1123-1480,1142\n182-625,1252,385\n391-361,1469,849\n479-499,1001,1075\n834-1364,1387\n63-1117,752,214\n532-1297,92,505\n624-1401,22\n805-675,1119,1098\n1636-49,658\n1464-1293\n155-1335,1526,1414,61\n397-1533,621,1461\n152-438,1557\n803-762\n384-382,169,525\n224-253,794\n944-384,1561,1670\n90-1040,655\n120-282,1127\n1036-886\n550-994\n147-550,792\n454-1456,1373,471\n1107-1515,926,1609,565\n542-1277\n1334-349\n338-1316,257\n322-21\n620-548\n1631-1624,95\n742-1640,1262,131\n652-1043,488\n1035-1482,1235,309\n1207-426\n1225-292,377\n254-213,615,1138\n1346-74\n814-654\n808-734,850,486\n347-1030,941\n377-449\n1332-366\n438-703\n275-847,767,569\n957-1545,818\n1002-1564,915,415\n887-325,1680\n240-530\n911-1174\n1060-1175,1306\n1017-932,906\n1045-396,1392,1474\n81-1589,556,447\n1421-350,225\n440-864\n645-623,131,1100,1640\n343-1313,76\n1376-1125,903,898\n524-690,970\n1169-572,43\n446-1273,230\n117-220\n247-1132,343\n482-1008,300,575\n346-110,1590\n332-546,96,548,863\n1015-1336,327\n981-1295,1651\n1476-62,657,1473\n1122-1538,1380\n907-5,532\n1025-973,1148,53\n1442-718,867\n207-861,100,640\n1575-894,1485,1452\n1151-1051,873,407,747\n1605-1378,1346\n1390-1516,167,372\n1065-1,1454\n1203-482,995\n780-1647\n217-602,187\n1487-658,541\n1230-516,1531\n1034-1114\n222-98,564,1301\n670-1083\n897-907,2\n1259-753\n515-1266,612\n663-208,981\n833-1399,915,453\n523-698,749,1135\n618-1157,1511,1434,426\n1128-938,656\n1480-1362,1168\n1492-998\n891-1422,802,412,924\n1557-1486\n201-536,1219\n97-1127\n241-375,1117\n849-291\n599-814,447,556\n238-89,1381\n22-1282,1077\n1517-265,227\n1149-1649\n378-296,1418,1472\n315-1469,467\n393-1109,1463,760\n452-1379\n245-977\n223-77,647,145\n363-537\n721-333,766\n1378-648,1131\n1253-246\n875-281,865,1570,1602\n149-449\n795-1014\n226-185,3\n451-861\n392-1386,838,203,1546\n1001-134,1044\n1292-13\n112-551,1316\n720-173\n360-1649,1546,838\n850-782\n500-969,1171\n1255-1494\n1247-234,1514\n64-783\n1394-1190,88,1063\n1539-333,886,39\n1561-1617,731\n288-1099,1593\n518-30,1665,1441\n136-1027,1618\n1274-657,1158,405\n613-863\n1666-857,1467,471\n1650-367,1092,1429\n1304-1108\n989-1375\n1384-1311\n1174-586\n505-65,1126\n204-473,817,184,1331\n546-318,620\n1010-1333\n25-902\n570-1580,1677\n1657-1419\n12-1034,286,776\n787-141,625\n1478-1370,9,627\n441-853\n579-638,765\n1012-1332,517\n941-1594\n804-1607\n1052-602,1524\n1244-146,578,710\n35-1614\n718-15,1169\n1050-1409,1582,1173,1058\n1538-1646\n726-213,403,965\n1600-386,1003\n648-305,269,490\n387-94,619\n1254-660\n170-423,614\n29-1336,1628,597\n1581-335,10\n301-1156,477\n840-779,662,1170,195\n109-40,1363,955\n1369-1345,1060\n216-974,73\n250-443,922\n1119-661\n1238-1226\n1284-259,216,694\n1372-752,445,419\n335-1458,356\n1526-1104,494\n1355-1424\n1111-1287,629,1229\n1268-114,1144,929\n1196-1449,707\n1413-126\n567-1417,440\n1189-284,1480\n158-1506,1623,725\n165-140,315,815,540\n1210-534,113,1191\n481-946,663\n23-459,71,801\n626-1058\n783-715\n370-650,1533\n138-749,1059,653\n308-381,368,1067,832\n1405-1675,1579\n1610-686,933\n408-1094,218\n400-584\n1548-1483\n1466-30\n928-492\n603-215,485\n561-435\n1357-980,529,480\n466-512,511,859,757\n1051-1187,1620\n778-582,1497,303\n933-1298,813\n348-144,1285,520\n355-269,971,490,531\n530-1358\n581-274,1634\n1340-999,1420,1004\n684-1406\n1562-1134,1510\n1430-159,1678\n1102-445,209,554\n1222-38\n512-1379,331\n312-738\n649-414,1327,428\n1525-1515,953,565\n682-486,220,1139\n687-364,1377\n1131-305,104\n766-1455\n364-942\n1221-772,810\n845-1007,841\n655-1247,1433\n443-1604,118\n1370-1606,795\n1155-488,1258,792,1451\n418-290\n580-1156,1340\n468-1152,1121,781,112\n864-197\n1532-879,544\n1611-1626,1488,74\n751-184,1657\n9-1567,1606\n58-572\n362-446,1343\n351-64,76\n107-1118,1402\n668-1018,531,313\n1048-1302,132\n1542-605,1184,241\n1524-857,1627\n60-897,101,1356\n37-1538,475\n386-358,509\n490-921\n1266-573\n593-1535,827,1295,1425\n1173-1491,274\n1276-1266\n1365-720,1310\n1331-1126,987\n1161-621,1327,1231\n212-1458,388\n465-980\n640-767,874\n876-1344,467\n826-175,777,329\n1055-639,1019,1100\n1438-1423,3,1183\n1418-218,33,1554\n265-711\n577-956,72\n744-1013\n1396-1117,188\n1591-524,1441\n1047-652,1122,161\n747-963\n984-1292\n657-1204\n659-412,1422\n198-225,344,464,350\n373-1649\n846-943,1056,1189\n634-709,1124,659\n1593-1566,47,1462\n115-983,977\n344-48,547,528\n839-574,1545\n5-82\n672-100\n697-491,1267,263\n1241-1428,434,1529,1605\n1157-1454,1186\n948-1564,415\n353-1214,192\n790-296,660,168,408\n1239-1575\n1531-903\n1144-31,730\n1148-492\n925-1195\n986-782,1465\n1505-1120,1392\n1251-1298,704,556\n758-1370,240\n777-1042\n960-1669,824\n520-630,620\n274-1058\n931-725,1114\n863-318\n1112-1559,617\n337-167,1511\n596-237,562,869\n273-929\n106-1091,431\n69-747,722,1460\n256-766,429,39,333\n191-970,1092,706\n203-753,188\n1323-1146,16,1516\n701-646,1578,895,1675\n38-1563,1021,1622\n210-262,1601\n1288-80,1429,1355,346\n1172-81,1513\n1441-883\n403-565\n1056-1294\n1076-69,1009,963\n595-1239,1095,560\n1295-235,401\n1635-935,690\n1503-486,850\n832-1653,39\n908-398,916,1391\n1330-1500,1283,192\n1303-387,1164\n728-812,201\n464-700,410\n161-1043,651\n1145-137,304\n1363-657\n1404-1537,798\n511-1177,35\n601-548,769,50\n983-566,1505,245\n341-46,780,851\n754-964,844\n1504-1331,297\n125-8,863,160\n521-1116\n660-1108\n333-1633\n1604-1491,610\n111-1314,655,252\n172-1507\n545-1375,1136,202\n806-1195,1467\n1088-793\n704-511\n267-956,364,1011\n1073-549,156\n1429-244\n233-1518,835,937\n549-1276\n1139-1140\n1089-972,217,1467\n1577-210,811,1022\n1584-799,984\n1215-1621,913\n824-874,992\n1580-407,747,722\n219-758,514,795\n1300-1505,1045,664\n531-745\n1028-1560,968\n127-1169,144,1285,58\n1486-462,437\n1552-17,320\n878-842\n1041-453,472\n1291-1164,1257,526\n583-1012,991\n139-687,62,942\n303-695\n679-373,1149,1271\n1510-1348\n1576-1057,925\n104-1233\n1455-429\n881-707\n970-27\n197-1569\n856-106,322,945\n1567-737\n1310-527,685\n184-667,763\n248-483\n1626-789,834\n921-1070\n1231-1645\n1462-420,843\n709-2026,1612,1342\n206-671,723,1305,37\n1005-1560,212\n266-996,793,676\n647-215\n134-1075,1226\n922-1173,581\n412-900,1124\n33-123,208\n1617-265,1670\n1381-129,436\n1097-1280,861,918\n1402-1000,1394\n1423-1350,226,759\n395-597,289\n1484-1360\n1439-370,166,119\n1627-1199,975\n1527-1457\n1193-1475,435,1221\n154-60,488,1258\n1596-1097,451,31\n143-822,1\n259-351,783,819\n145-909,485\n298-1183,75\n1547-1254\n956-636\n1572-1320\n574-448,713\n1500-928\n745-313,1036,1244\n1540-1548,1339,257\n1506-1405,1391,359\n1327-955\n1530-137,158,1391\n852-524,191,880,1635\n199-1046,1007,372\n114-730\n1256-671,1324\n1615-130,1253\n424-664\n1167-1676,766,276\n923-250,1243,1278\n456-1493,626\n554-116\n568-853,361\n1074-1180,544\n1333-1224,614\n817-667,987\n519-1599,780,1393\n669-1354,409,978,1149\n1634-1468,775\n1086-1200,1321,1319\n1027-438,255\n269-172\n1022-1379\n741-569,1072\n126-1229,629\n539-1643,664,1249\n128-42,686,933\n1317-902,1654\n1265-1135,749,1154,1222\n946-1176\n909-1498,1674\n458-109,1327,428\n1406-1083,1179,299\n157-263\n919-16\n1170-1349,150,1127\n1095-997,570\n719-296,660,1304\n474-1529,1428,594\n1236-139,261,1476\n974-715,666\n621-1645,1188\n1187-1010,407\n638-1182\n517-991\n483-1205,1181\n1460-1009,941\n361-441\n1326-61,1398,718\n1272-761,148,197\n1473-442,1279,1274\n1679-103\n1660-635,86,537,1549\n1042-859,732\n101-2,1380\n1654-25,24,1160\n499-1448,1565\n597-1338,1464\n425-1080,1306,1369,1319\n871-786\n1020-811,1302\n1113-1367,170,1484\n93-1509,952,1297,251\n1218-285,624,1077,244\n654-676,72\n498-53\n449-1163\n1146-1072,569\n694-819,307\n835-828,1600\n110-1355\n1400-1679,451,672\n759-75\n1639-1354,1199,978\n678-1384,1559\n96-613\n642-1650,1364,1629\n1039-561,1240,105,79\n368-294\n294-1551,639\n1154-138,802\n1126-92,87\n1219-969,258,1171\n310-238,214\n879-841,1046,1007\n1560-1446\n433-1528,914,1231\n1135-416\n969-728\n1293-1408,1015,1309\n748-1489,295,1009\n1212-113,927,107\n1168-846\n164-47,25,288\n234-1433,1571\n1450-1494,22\n1083-1168\n242-1437,1481,1453\n841-75\n1434-337,1454\n236-1307,828,1167\n86-962,1570\n1166-930,927\n820-1312,1527,1057,1447\n739-289\n998-1524\n118-388,610\n873-1620\n1227-1318,871,21,1644\n690-1665\n1308-1502,389\n732-1610,1177\n943-711,394\n543-304,166,436\n175-1556\n257-112,1680\n462-985,720,665\n773-503,44,80,346\n1315-489,1098\n784-1257,249\n967-870,64,1459\n991-1539\n208-1425\n612-219,1276\n43-144,15\n537-881\n84-1253,268\n1512-226,71\n628-436\n1598-457,1667,440\n1014-612\n10-854\n491-1546,190\n225-410\n506-1375,959,353\n937-807,304\n1633-432,484,991\n575-555,465\n1389-770,1207\n889-393,17\n703-478,1557\n190-1271,373\n270-1407,864,247\n1566-1282,1255\n1341-1495\n32-979,677\n1474-576,664,1643\n938-1234\n905-827,1535\n914-1412\n867-15,1245,1033\n901-934,960\n691-582,905,1497\n746-951,343\n623-1030,181\n1246-487,413,1292,317\n1665-1591\n16-845,1143\n4-1670,59,1490\n693-1131,591,1605\n1490-169,944\n444-533,1536\n924-653,900,1154\n1252-872,1399\n1625-869,862,151\n980-632\n1519-234,1230\n1364-789\n656-1208,613,735\n548-717\n1264-849\n982-10\n1501-1261,135\n1680-1548\n1188-1461,42\n1356-92,1258,907\n604-811,926,7\n1026-97,779\n1133-187,1312\n798-1106\n283-858,1652,293\n285-976,834\n1162-397,1296,649,1161\n1297-5,65\n1351-463,11\n752-310\n416-1317,1222\n1516-845\n321-771,1639,116,142\n658-1318,871\n776-1221,435\n61-1270\n1659-1590,110\n307-1320\n791-970,1092,642\n1217-495,517,1036\n289-1464\n339-552,189,1419\n1307-680,224,276\n962-278,803,635\n1597-152,1049\n431-1680,338\n1261-199,176\n685-671,1324,1101\n302-391,291\n1115-424\n228-1441,30,1608\n644-1273,193\n605-904,51\n1529-1346,882\n997-1239,1055\n399-614,1328\n44-324,550\n57-638,395\n108-463,404,1249\n494-1335,995,1602\n504-227,943,1056,1334\n1458-1301,564\n1445-814,35,171,676\n1279-62,535\n54-666,1547,216,1558\n1612-40,458\n299-829\n1408-13,327\n1160-651,788,1477\n762-1475,55\n264-577,1581\n448-1415,1663\n477-580,689\n200-1075\n1549-1035,363\n734-1029\n1290-1122,652,154,101\n812-83,1618\n309-363,1661\n1110-59,265\n476-932,122,906\n478-665\n1649-1354\n1640-1026\n1534-1617,711\n837-768,741,167\n371-637,99\n1181-555\n800-1463,737,760\n1559-542\n1287-1138\n902-78\n527-896,1223\n1613-149\n815-480,1062,1411\n1087-45,1085\n1228-1271,1267,225\n1321-1643\n813-914,42,1141\n1407-497,197\n590-992,569,874\n680-1553,828\n1140-390\n331-777,859,175\n52-542,909,1112\n336-410,679\n692-31,1129\n1116-1481\n1064-836,1494\n1006-616,1478,444\n551-1540,1152,1484\n98-415,854\n757-35\n320-1433,90\n287-295,537\n507-427,990\n1676-1541,1455\n68-754,904\n893-1602\n130-1531,1571,84\n1416-498,1613,1025,20\n1675-949,931\n485-647,1674\n144-630\n1489-1667\n1373-1568\n1043-836\n235-643\n578-531,269\n1395-729,1384,727\n11-1321\n196-805,1237\n1388-967,799\n563-1207,940,1286\n1647-46\n1182-481,243\n1152-1113\n277-1242,763,1555\n929-271\n681-307,819,716\n237-292,377\n866-579,461,18\n1670-1110\n774-1604,1582,1520\n105-1181,1499,608\n725-1034,1405\n939-723,1305,111\n1446-1673\n1186-426,301\n1108-1547\n359-911,743\n1589-1251\n148-1407\n1663-303,1497\n297-1550,1096\n1564-200,831\n271-1596,1144\n608-483\n1594-1573,1030,1449\n174-1598,1489\n641-525,169\n966-1146,275,306\n1134-1319\n1415-905,713,1497\n961-885\n352-1106,340,1430\n1004-117,682,1140\n230-998,637\n770-768,1669,824\n1544-41,478\n401-1651\n1366-262,1601\n1294-1334\n176-1074,1046,85\n467-441,1237\n74-585,882\n342-385,1153,1510\n788-1646,1093\n1194-566,1115,245\n978-644,600\n510-940,477\n769-674\n1281-1279\n823-292,1436,600\n1515-755\n1677-407,595\n1335-1203,1270\n513-229,736,1437\n1652-110,1471\n345-954,319\n1338-1359,57\n1245-522\n1278-1634,502,922\n1353-33,1535,1425\n715-1284\n894-1551,639,997\n1070-420,843\n1305-252,1256\n1105-433,1204,1363\n1342-961,1275\n1232-77,541,647\n420-733,1382\n102-1176,1368\n56-1414,1603,61\n27-1591\n636-264,335\n735-96\n279-856,21\n1347-833,1238,1002,200\n442-535,1158\n24-164,651,1147\n848-1079,1452,829\n877-1085,329,1259\n94-116\n1262-1026\n712-307,1572\n261-1513\n1522-851,1587\n1209-1096,994,189,1659\n975-387,1052\n1040-1552,1206,1630\n1021-416,902\n675-724\n973-1586\n749-702\n1062-315,876\n730-692\n1092-1424\n493-811,210\n1454-135\n489-32,568,334\n775-255\n807-650,1439,543\n1324-1365\n1574-1285,58,380\n255-1468,703\n326-681,1620,712\n534-842,115\n1565-1175,1001\n429-1066,832\n1678-692,1280\n1536-319,952,251\n945-887,431\n423-1152\n1063-396,1562\n1619-986\n1662-211\n1637-1079,399,1668\n495-1012\n163-1133,1164,586\n562-1625,1069\n484-583,961\n1120-1118,1210,115\n221-183,436,238\n1137-953,1413,1421,1260\n872-625,1041,738\n382-1561,622\n666-1254,1628\n40-634\n1190-787\n1668-299,684\n327-1388\n379-980,248\n1175-1044\n785-525,382,598,1112\n1592-1258,87,792,92\n830-639,368\n1582-1281,1491\n802-1563,1222\n381-294,710\n461-1521,330\n3-1621,1631\n598-1384,622,1559\n1614-704,556,814\n977-797\n958-1538,788,1165\n1609-1020,403,1166\n1447-1133,586,743\n1553-835\n860-506,989,95,1215\n764-1417,1574\n602-1467,857\n123-218\n389-1136,913\n369-404\n80-244\n394-1189,1534\n1114-776\n1318-1472\n1359-29,408\n619-217,1052\n70-765,28,739\n927-965,403\n772-12\n836-488\n402-86,1482,1104,1549\n1664-1003,809,236,1676\n1349-772,195,810\n166-1381\n722-941\n990-1018,1070,971\n153-1\n765-18,186\n1177-859,1672\n1483-1572,1339\n1385-589,1620,712\n1528-1412,261\n1632-1560,239,1522,1673\n1096-1657,473\n1098-584\n1192-268,320,17\n779-559,1127\n187-972,950\n857-1492\n1130-714,740,1266,36\n750-1138,842\n390-822\n1653-1066,368\n1316-727\n988-706,858,1355,1652\n825-1076,951,748\n727-678,917\n1090-1374,630,633,43\n1184-1042\n796-246,1109\n188-63,1372\n1379-757\n1469-441\n1077-80\n1205-379,465\n1586-99,470\n409-699,600,1583\n162-1641,641\n251-533,1206\n882-1626\n417-1021,538\n1470-7,1515\n1599-1448,831\n934-640\n786-21,223\n541-778,695\n1011-356,610,636\n522-390,1139\n1197-401,235\n606-873,951,326\n2-323\n635-376,881\n1444-1386,697,1259,1085\n140-1469,849\n1479-282\n1362-684,1083\n674-50,1272\n422-1044,385,134,1153\n1191-965,615,842\n26-1064,1451,1450\n89-214,904,129\n1648-1168,1056,670\n421-1125,1597,1371\n1158-900\n1147-47,161,1642\n1163-1613,1225,362\n1368-1651,1443\n1270-631,1398\n1309-289,884,205\n1204-1236,1528\n1658-885\n594-1401\n818-705,1198\n588-674,148,1432\n372-1201,337\n1301-1581\n1477-1317,1135,1093\n1623-932,1034\n1449-1460,609\n954-987\n1249-424\n354-301,1065,153,1157\n576-1200,1562\n799-588\n194-956,1172,364\n985-173\n1103-1101,1310,896\n1260-1289,755,1525\n49-1535,1554,691\n450-479,200,831\n293-365,804\n365-858,935\n66-1071,1544,855\n1237-853\n227-711\n419-203,1102,838\n1208-413,938\n463-1321,539\n1358-1341\n413-1234\n1198-1443,1197\n951-963\n761-50,764,1569\n847-180,1280\n276-794,721\n14-736,1,1185\n1106-23\n1072-1516\n528-126,350\n290-1150\n427-1018\n1456-1263,1666,806\n910-733,1462,1401,1566\n571-1322,1588,1243\n268-1571\n686-51,1031\n492-973\n688-1552,889,1206\n1673-1587\n589-1572,1339,1360\n286-1623,1017\n1269-1249,1115\n714-1555\n1393-1647,948,831\n55-561,1193\n809-358,662\n540-557,248,1411\n1374-1245,734\n1482-1526,1414\n313-1217\n28-18,418\n119-1533,844\n278-762,1570,865\n1226-1252,385\n1578-931,1240\n411-1558,1547\n291-646\n103-273\n920-1542,1117,904\n1339-1484\n186-739,638,395\n471-371,1492\n890-322,786,145\n661-675,1631,1438\n503-324,1450,1077\n895-1264,1061\n1243-502\n91-1329,353,400\n533-124,688\n300-1453,465\n1223-66,1365\n1312-972,1576\n426-1523\n311-1514,1256,173\n376-803,707\n323-82,1314,939\n1325-1125,947,1597\n707-1479\n1224-399\n886-1067,517\n1410-456,896\n552-283,804\n611-817,954,36\n218-296\n1322-1171,1446\n72-599,587\n885-1332,583\n330-102,946\n1214-1330\n1401-1282\n1472-1636,1554\n996-472,1366,452\n1195-32,1089\n1496-394\n1371-516,1486,152\n244-367\n1337-174,287,363\n19-1187,1677,560,1333\n1502-1404,459\n281-1181,893\n304-628\n1093-523\n1511-1523,837\n428-253\n979-1263,1315,806\n1179-591,670,1216\n150-810,1038,120\n708-1336,1628,974,1299\n1513-1589,1412\n1306-1044\n349-1608,227\n1601-312\n565-213\n906-1518,386\n1392-1118\n558-876,1078,868\n916-628,1145,744\n469-586\n1507-1452\n1435-414,357,680,224\n1185-1065,135,260\n801-821,185,1215\n547-1427,862,464\n968-46,222\n794-1616,432\n1150-430,413\n195-1403,673\n514-1073,1276,406\n350-1413\n1419-1508\n868-1532,298\n607-1033,513,1023,1442\n1277-678\n1629-789\n1672-1610,704,1298\n87-1504\n1054-1110,1517,1466,228\n181-97,1640\n930-1212,1402,1048\n415-232\n88-107,1392\n952-345\n8-318,1619\n160-613,1128\n1518-1600,122\n133-11,1345,1086\n1622-178,417\n129-68,844\n20-1148,149\n677-925,568\n1618-947\n827-235\n1165-698,1093\n1386-491\n1523-1389,768\n1078-1074,1062,480\n1426-1159,1397,546,520\n1546-373\n992-741\n455-883,67,349\n31-1280\n410-1271\n7-1556,1087\n753-1396,1386\n317-884,1150\n912-617,52,1641\n1616-253\n1164-469\n903-1615\n1607-1220,339\n232-982,854,915\n15-1374\n183-249,628,744\n1348-1063,1190,1082\n65-952,954\n1509-5\n553-181,1030\n560-1224,177\n566-1300,424\n260-521,1481,1501\n713-827\n591-1346\n1403-358,662\n1367-1360,1010,614\n1136-989\n1019-374,1095\n41-1223,720\n404-1269\n496-808,1465,782\n1302-1166,493\n1453-1116,1008\n79-1578,435,1114\n1343-498,230,1613\n457-309,567,1337\n918-767,207,847\n662-559\n1414-1235\n509-1403,1017\n959-1624,95,91\n1007-1390\n816-1488,1629,455,1334\n1498-542,890\n1199-142,644\n1091-1277,322,1498\n214-920\n1059-1410\n124-760,1006,889\n272-611,345,1014,515\n1550-87,550,792\n324-147,26\n1079-1224\n1067-39\n1457-291,949\n340-919,1512,159\n767-590\n1038-803,282\n258-1673,1322,536\n1674-912\n282-376\n1156-153,999\n1314-1630,90\n1336-1464\n1313-351,819\n1171-1243\n1554-1353\n1499-561,281,865\n1213-1259,1396,241,329\n1311-622,1496\n156-1358\n1514-1519,985\n950-163,619,1303\n472-793,738\n781-423\n367-1364,285\n430-70,884,418\n1638-495,538,313\n1606-240\n414-1296,253\n1242-1220,1508\n325-1656,411,1548\n844-166\n1282-1494\n1433-268\n1289-1228,1421,157\n870-497,148,799\n650-233,1553\n437-985,1519\n1543-443,571,388,923\n1024-982,1088,654\n1200-1134,1643\n1451-147,836\n646-1264,949\n77-1487,871\n855-527,626,1410\n936-1413,629,254,953\n99-454,1568\n121-653,1662,900,442\n1432-769,280,1584\n1018-1638\n1361-1655,1373,1329,400\n1084-1611,1648,585,1294\n609-295,1009,1032\n869-699,292\n1603-58,380,1235\n1448-450\n306-919,1323,159\n1132-825,746,1489\n733-1428,594\n1031-68,605\n1391-911\n1094-1338,123\n131-1653,830\n1234-290\n1645-914,42\n625-312\n1569-440,1417\n1129-1430,1106\n1420-1248,117\n529-521,632,1180\n854-1301\n987-505\n1545-705\n284-1123,729,1496\n137-908,476\n1286-1669,1389\n1206-1509\n1049-438,136,947\n1573-553,1196,1479\n1537-993,114\n47-1255\n1124-1158\n1104-1602,1570\n229-143,390\n633-496,734\n963-873\n926-1020,1470\n487-1208,984,735\n1387-474,882\n53-1586,371\n538-427\n1033-522,229\n1121-1395,1316\n965-113\n356-212,118\n865-55\n1229-683\n1082-182,342,787\n305-1233,172\n1646-651,1047\n699-151,823\n892-445,752,784\n1409-535,1281\n743-1174,1527\n1250-826,1556,1087,877\n736-242,143\n501-781,6,1123,1362\n627-795,444\n460-302,1576,361,677\n913-821,989\n1398-1442,1023\n1109-17\n189-1657,1471\n716-1313,606,746\n584-1119,1655\n1399-1238,1041\n439-120,1479,97,553\n1422-1658\n1211-310,249,221,892\n917-1277,338,106\n706-880\n740-667,763,1555\n884-739\n1037-1567,508,1606\n698-1103\n475-958,671\n1495-530\n1329-1568,1214\n1061-557,248,608\n536-1587\n375-329,777,1184\n1143-841,759\n179-208,481,243,123\n1563-366,1422\n617-162,525\n1100-830\n1491-250\n1068-84,246,1192,1109\n559-1262\n557-1264,140\n1328-1668,170\n168-1359,1254\n1628-168\n1461-119,754\n1240-895,608\n434-490,1378\n432-721,1275\n1383-50,1081,1285,764\n582-1487,1636\n146-1585,381,1551\n383-369,1351,108\n797-534,878\n643-713,839\n374-722,570,347\n899-719,378,1318\n1608-883,1517\n587-1024,10,264\n838-209\n59-1466\n1656-1320,1483,1558\n702-1059,698\n771-209,360,1354\n665-1557,41\n473-751,1504\n1521-946,579,1182\n861-672\n888-1051,1360,1385,1010\n673-772,509,286\n1350-1143,1512,919\n1267-190,157\n314-1304,696,945,279\n1273-1627,998\n380-1417,1661\n1016-1674,1641,603\n316-500,1027,775\n1201-1434,1261\n793-453\n82-897\n972-925\n631-1023,1203,1008\n592-1022,175,512\n1397-630,633,1465\n544-1046,558\n700-151,336,862\n193-446,600\n526-1013,784,469\n1459-1299,783,327\n1485-1585,1551,1507\n405-1124,1363,40\n993-730,798,1129\n829-1637,104\n1283-973,470,928\n6-423,684,1328\n1595-1232,695\n1380-723,37\n135-1201\n971-668,921\n1468-478\n358-1003\n447-577,194\n398-911,744\n406-530,758,156\n705-1197,643\n178-1332,495,538\n1590-44\n555-893,1205\n1621-95,185\n1069-1427,862\n173-1324\n239-1028,851,46\n215-1595\n100-934\n1066-742\n710-1036,1067\n177-1452,1239,1079\n167-1072\n1248-510,580\n1159-318,1465,1619\n211-456,1058,1409\n1202-1556,592,1577,604\n75-1532\n874-901\n1424-1429,706\n1436-362,193,1225\n573-714,549\n357-1553,370,1296\n508-240,1495\n1440-915,453,982,1088\n1000-1190,1048\n1471-552,1659\n1411-379,1357\n756-1262,1066,1455\n319-1014,627\n366-1622,1658\n999-822,1140\n1178-347,623,1019,1100\n696-887,411,1108\n51-732,1184\n1583-1149,151,336\n955-1105,1231\n1138-629\n572-1326,56\n171-452,266,757\n1508-763,751\n1382-921,1428,434\n1275-484,1616\n280-735,984\n1488-789,1294\n1081-601,348,620\n755-45,157\n717-280,96,769\n1493-1059,653,1662\n116-209\n1183-675,759\n1299-1015,715\n1425-981\n976-624,594,1387\n142-975,94\n1644-1304,899,279\n1667-247,864\n883-27\n1057-302,1457\n1257-445,554\n1630-82,1509\n1671-750,1287,878\n1085-263\n1533-1296\n1142-1121,781\n585-591,670\n1624-400,1119\n1080-1510,1153,1134\n535-1662\n1377-267,610,774\n220-1503\n615-726,750\n1233-848,1507\n942-261,1172\n632-300,1116\n1585-172,578\n880-935\n243-1094,57\n295-174\n858-880\n213-953\n36-515,667\n1176-1651,663\n564-1028,1005\n1588-1005,1446,388\n676-1088\n459-798,821\n202-1500\n723-2\n328-1468,581,1544\n1520-687,1281,62\n1075-1238\n85-521,1501\n724-298,196\n729-1142,1311\n71-185,352\n48-1427,683\n516-898,437\n1319-1345\n497-64\n262-452,1022\n1463-796\n231-469,1174,398,1013\n768-992\n994-1590,297\n122-937,1145\n964-1188,1031,128\n1443-401\n502-775,500\n180-1678,966,159\n252-1247,311\n1642-1064,1255,1043\n843-507,288\n1053-1291,94,1303,554\n141-1000,312\n192-202,1375\n1263-1655,1373\n1029-486,1245,1139\n13-1388,1584\n2026-659,1658,961';
@@ -5866,23 +5866,26 @@ var $author$project$Main$initModel = function (dataSource) {
 	var lookup = $author$project$Main$toDictionary(
 		A2($elm$core$List$map, $author$project$Main$parseLine, lines));
 	return {
-		Q: false,
-		y: _List_Nil,
-		z: dataSource,
-		U: '?',
-		H: _Utils_Tuple2(0, -1),
-		A: 0,
-		t: $elm$core$Dict$empty,
-		R: lookup,
-		S: $elm$core$Maybe$Nothing,
-		p: true,
-		J: _Utils_Tuple2(0, 0),
-		C: $elm$core$Maybe$Nothing,
-		K: _List_Nil,
-		w: $author$project$Main$defaultTickInterval,
-		N: _Utils_Tuple2(0, 0),
+		H: false,
+		S: false,
+		z: _List_Nil,
+		A: dataSource,
+		X: '?',
+		I: _Utils_Tuple2(0, -1),
+		B: 0,
+		j: $elm$core$Dict$empty,
+		T: lookup,
+		U: $elm$core$Maybe$Nothing,
+		K: _Utils_Tuple2(0, 0),
+		q: true,
+		L: _Utils_Tuple2(0, 0),
+		w: $elm$core$Maybe$Nothing,
+		M: _List_Nil,
+		s: $author$project$Main$defaultUntangleTickInterval,
+		P: _Utils_Tuple2(0, 0),
+		V: _Utils_Tuple2(0, false),
 		E: false,
-		T: false
+		W: false
 	};
 };
 var $elm$core$Platform$Cmd$batch = _Platform_batch;
@@ -5899,7 +5902,7 @@ var $elm$time$Time$Every = F2(
 	});
 var $elm$time$Time$State = F2(
 	function (taggers, processes) {
-		return {ap: processes, aw: taggers};
+		return {ar: processes, ay: taggers};
 	});
 var $elm$time$Time$init = $elm$core$Task$succeed(
 	A2($elm$time$Time$State, $elm$core$Dict$empty, $elm$core$Dict$empty));
@@ -6024,7 +6027,7 @@ var $elm$time$Time$spawnHelp = F3(
 	});
 var $elm$time$Time$onEffects = F3(
 	function (router, subs, _v0) {
-		var processes = _v0.ap;
+		var processes = _v0.ar;
 		var rightStep = F3(
 			function (_v6, id, _v7) {
 				var spawns = _v7.a;
@@ -6093,7 +6096,7 @@ var $elm$time$Time$millisToPosix = $elm$core$Basics$identity;
 var $elm$time$Time$now = _Time_now($elm$time$Time$millisToPosix);
 var $elm$time$Time$onSelfMsg = F3(
 	function (router, interval, state) {
-		var _v0 = A2($elm$core$Dict$get, interval, state.aw);
+		var _v0 = A2($elm$core$Dict$get, interval, state.ay);
 		if (_v0.$ === 1) {
 			return $elm$core$Task$succeed(state);
 		} else {
@@ -6142,9 +6145,9 @@ var $elm$time$Time$every = F2(
 var $elm$core$Platform$Sub$batch = _Platform_batch;
 var $elm$core$Platform$Sub$none = $elm$core$Platform$Sub$batch(_List_Nil);
 var $author$project$Main$subscriptions = function (model) {
-	var tickSub = model.p ? $elm$core$Platform$Sub$none : A2(
+	var tickSub = model.q ? $elm$core$Platform$Sub$none : A2(
 		$elm$time$Time$every,
-		model.w,
+		model.s,
 		function (_v0) {
 			return 0;
 		});
@@ -6152,7 +6155,7 @@ var $author$project$Main$subscriptions = function (model) {
 };
 var $author$project$Main$Sample = 1;
 var $author$project$Main$updateClear = function (model) {
-	return $author$project$Main$initModel(model.z);
+	return $author$project$Main$initModel(model.A);
 };
 var $elm$core$List$filter = F2(
 	function (isGood, list) {
@@ -6475,7 +6478,7 @@ var $author$project$Main$findSquares = function (lookup) {
 		_List_Nil);
 };
 var $author$project$Main$startUntangling = function (model) {
-	var squares = $author$project$Main$findSquares(model.R);
+	var squares = $author$project$Main$findSquares(model.T);
 	var _v0 = function () {
 		if (squares.b) {
 			var outer = squares.a;
@@ -6492,40 +6495,208 @@ var $author$project$Main$startUntangling = function (model) {
 		$elm$core$List$length(remaining));
 	return _Utils_update(
 		model,
-		{y: current, A: dim, K: remaining, T: true});
+		{z: current, B: dim, M: remaining, W: true});
 };
+var $author$project$Main$alignmentPosLight1 = _Utils_Tuple2(47, 30);
+var $elm$core$Dict$filter = F2(
+	function (isGood, dict) {
+		return A3(
+			$elm$core$Dict$foldl,
+			F3(
+				function (k, v, d) {
+					return A2(isGood, k, v) ? A3($elm$core$Dict$insert, k, v, d) : d;
+				}),
+			$elm$core$Dict$empty,
+			dict);
+	});
+var $elm$core$Dict$isEmpty = function (dict) {
+	if (dict.$ === -2) {
+		return true;
+	} else {
+		return false;
+	}
+};
+var $author$project$Main$tryFindLightPosition = F2(
+	function (light, grid) {
+		var dict = A2(
+			$elm$core$Dict$filter,
+			F2(
+				function (p, id) {
+					return _Utils_eq(id, light);
+				}),
+			grid);
+		return $elm$core$Dict$isEmpty(dict) ? $elm$core$Maybe$Nothing : $elm$core$List$head(
+			$elm$core$Dict$keys(dict));
+	});
+var $author$project$Main$findLightPosition = F2(
+	function (light, grid) {
+		return A2(
+			$elm$core$Maybe$withDefault,
+			_Utils_Tuple2(0, 0),
+			A2($author$project$Main$tryFindLightPosition, light, grid));
+	});
+var $author$project$Main$getAlignmentOffset = function (grid) {
+	var _v0 = A2($author$project$Main$findLightPosition, 1, grid);
+	var xx1 = _v0.a;
+	var yy1 = _v0.b;
+	var _v1 = $author$project$Main$alignmentPosLight1;
+	var x1 = _v1.a;
+	var y1 = _v1.b;
+	return _Utils_Tuple2(x1 - xx1, y1 - yy1);
+};
+var $elm$core$Dict$fromList = function (assocs) {
+	return A3(
+		$elm$core$List$foldl,
+		F2(
+			function (_v0, dict) {
+				var key = _v0.a;
+				var value = _v0.b;
+				return A3($elm$core$Dict$insert, key, value, dict);
+			}),
+		$elm$core$Dict$empty,
+		assocs);
+};
+var $author$project$Main$mapGridKeys = F2(
+	function (mapping, grid) {
+		return $elm$core$Dict$fromList(
+			A2(
+				$elm$core$List$map,
+				function (_v0) {
+					var k = _v0.a;
+					var v = _v0.b;
+					return _Utils_Tuple2(
+						mapping(k),
+						v);
+				},
+				$elm$core$Dict$toList(grid)));
+	});
+var $author$project$Main$flipGrid = function (grid) {
+	return A2(
+		$author$project$Main$mapGridKeys,
+		function (_v0) {
+			var x = _v0.a;
+			var y = _v0.b;
+			return _Utils_Tuple2(y, x);
+		},
+		grid);
+};
+var $elm$core$Basics$not = _Basics_not;
+var $elm$core$List$maximum = function (list) {
+	if (list.b) {
+		var x = list.a;
+		var xs = list.b;
+		return $elm$core$Maybe$Just(
+			A3($elm$core$List$foldl, $elm$core$Basics$max, x, xs));
+	} else {
+		return $elm$core$Maybe$Nothing;
+	}
+};
+var $author$project$Main$rotateAround = F2(
+	function (center, grid) {
+		return A2(
+			$author$project$Main$mapGridKeys,
+			function (_v0) {
+				var x = _v0.a;
+				var y = _v0.b;
+				return _Utils_Tuple2(y, (2 * center) - x);
+			},
+			grid);
+	});
+var $author$project$Main$rotateGrid = function (grid) {
+	var maxCoord = A2(
+		$elm$core$Maybe$withDefault,
+		_Utils_Tuple2(0, 0),
+		$elm$core$List$maximum(
+			$elm$core$Dict$keys(grid))).a;
+	return A2($author$project$Main$rotateAround, (maxCoord / 2) | 0, grid);
+};
+var $author$project$Main$getTransformationFunction = function (_v0) {
+	var rotations = _v0.a;
+	var flipped = _v0.b;
+	return (rotations < 3) ? _Utils_Tuple2(
+		_Utils_Tuple2(rotations + 1, flipped),
+		$author$project$Main$rotateGrid) : ((!flipped) ? _Utils_Tuple2(
+		_Utils_Tuple2(0, true),
+		$author$project$Main$flipGrid) : _Utils_Tuple2(
+		_Utils_Tuple2(rotations, flipped),
+		function (g) {
+			return g;
+		}));
+};
+var $author$project$Main$alignmentPosLight2 = _Utils_Tuple2(29, 59);
+var $author$project$Main$alignmentPosLight3 = _Utils_Tuple2(56, 35);
+var $author$project$Main$isAligned = function (grid) {
+	var light3Pos = A2($author$project$Main$findLightPosition, 3, grid);
+	var light2Pos = A2($author$project$Main$findLightPosition, 2, grid);
+	var light1Pos = A2($author$project$Main$findLightPosition, 1, grid);
+	return _Utils_eq(light1Pos, $author$project$Main$alignmentPosLight1) && (_Utils_eq(light2Pos, $author$project$Main$alignmentPosLight2) && _Utils_eq(light3Pos, $author$project$Main$alignmentPosLight3));
+};
+var $author$project$Main$shiftGrid = F2(
+	function (_v0, grid) {
+		var dx = _v0.a;
+		var dy = _v0.b;
+		return A2(
+			$author$project$Main$mapGridKeys,
+			function (_v1) {
+				var x = _v1.a;
+				var y = _v1.b;
+				return _Utils_Tuple2(x + dx, y + dy);
+			},
+			grid);
+	});
+var $author$project$Main$updateAligning = function (model) {
+	var _v0 = $author$project$Main$getTransformationFunction(model.V);
+	var transformations = _v0.a;
+	var fn = _v0.b;
+	var transformedGrid = fn(model.j);
+	var alignmentOffset = $author$project$Main$getAlignmentOffset(transformedGrid);
+	var maybeAlignedGrid = A2($author$project$Main$shiftGrid, alignmentOffset, transformedGrid);
+	var aligned = $author$project$Main$isAligned(maybeAlignedGrid);
+	return _Utils_update(
+		model,
+		{
+			H: aligned,
+			S: true,
+			j: transformedGrid,
+			K: alignmentOffset,
+			w: A2($author$project$Main$tryFindLightPosition, 2026, maybeAlignedGrid),
+			V: transformations
+		});
+};
+var $author$project$Main$defaultAlignTickInterval = 3000;
 var $elm$core$Basics$modBy = _Basics_modBy;
 var $author$project$Main$updateUntangling = function (untangling) {
-	var _v0 = untangling.y;
+	var _v0 = untangling.z;
 	if (_v0.b) {
 		var it = _v0.a;
 		var rest = _v0.b;
-		var _v1 = untangling.J;
+		var _v1 = untangling.L;
 		var x = _v1.a;
 		var y = _v1.b;
 		var position2026 = (it === 2026) ? $elm$core$Maybe$Just(
-			_Utils_Tuple2(x, y)) : untangling.C;
+			_Utils_Tuple2(x, y)) : untangling.w;
 		var updatedGrid = A3(
 			$elm$core$Dict$insert,
 			_Utils_Tuple2(x, y),
 			it,
-			untangling.t);
-		if (!untangling.A) {
+			untangling.j);
+		if (!untangling.B) {
 			return _Utils_update(
 				untangling,
 				{
-					t: updatedGrid,
-					S: $elm$core$Maybe$Just(it),
-					p: true,
-					C: position2026,
+					j: updatedGrid,
+					U: $elm$core$Maybe$Just(it),
+					q: true,
+					w: position2026,
+					s: $author$project$Main$defaultAlignTickInterval,
 					E: true
 				});
 		} else {
-			var dim = untangling.A;
-			var _v2 = untangling.N;
+			var dim = untangling.B;
+			var _v2 = untangling.P;
 			var x0 = _v2.a;
 			var y0 = _v2.b;
-			var _v3 = untangling.H;
+			var _v3 = untangling.I;
 			var dx = _v3.a;
 			var dy = _v3.b;
 			var _v4 = (!A2($elm$core$Basics$modBy, dim, ((x - x0) + y) - y0)) ? _Utils_Tuple2(-dy, dx) : _Utils_Tuple2(dx, dy);
@@ -6535,49 +6706,48 @@ var $author$project$Main$updateUntangling = function (untangling) {
 			return _Utils_update(
 				untangling,
 				{
-					y: rest,
-					H: _Utils_Tuple2(dxx, dyy),
-					t: updatedGrid,
-					J: pos,
-					C: position2026
+					z: rest,
+					I: _Utils_Tuple2(dxx, dyy),
+					j: updatedGrid,
+					L: pos,
+					w: position2026
 				});
 		}
 	} else {
-		var _v5 = untangling.K;
+		var _v5 = untangling.M;
 		if (!_v5.b) {
 			return _Utils_update(
 				untangling,
-				{p: true, E: true});
+				{q: true, E: true});
 		} else {
 			var square = _v5.a;
 			var rest = _v5.b;
 			var dim = ($elm$core$List$length(square) / 4) | 0;
-			var _v6 = untangling.N;
+			var _v6 = untangling.P;
 			var x = _v6.a;
 			var y = _v6.b;
 			var pos = _Utils_Tuple2(x + 1, y + 1);
 			return _Utils_update(
 				untangling,
 				{
-					y: square,
-					H: _Utils_Tuple2(0, -1),
-					A: dim,
-					J: pos,
-					K: rest,
-					N: pos
+					z: square,
+					I: _Utils_Tuple2(0, -1),
+					B: dim,
+					L: pos,
+					M: rest,
+					P: pos
 				});
 		}
 	}
 };
 var $author$project$Main$updateStep = function (model) {
-	return model.Q ? model : (model.E ? model : (model.T ? $author$project$Main$updateUntangling(model) : $author$project$Main$startUntangling(model)));
+	return model.H ? model : (model.E ? $author$project$Main$updateAligning(model) : (model.W ? $author$project$Main$updateUntangling(model) : $author$project$Main$startUntangling(model)));
 };
-var $elm$core$Basics$not = _Basics_not;
 var $author$project$Main$updateTogglePlay = function (model) {
-	var paused = !model.p;
+	var paused = !model.q;
 	return _Utils_update(
 		model,
-		{p: paused});
+		{q: paused});
 };
 var $author$project$Main$update = F2(
 	function (msg, model) {
@@ -6598,13 +6768,13 @@ var $author$project$Main$update = F2(
 				return _Utils_Tuple2(
 					_Utils_update(
 						model,
-						{w: model.w / 2}),
+						{s: model.s / 2}),
 					$elm$core$Platform$Cmd$none);
 			case 4:
 				return _Utils_Tuple2(
 					_Utils_update(
 						model,
-						{w: model.w * 2}),
+						{s: model.s * 2}),
 					$elm$core$Platform$Cmd$none);
 			case 2:
 				return _Utils_Tuple2(
@@ -6683,18 +6853,77 @@ var $elm$svg$Svg$Attributes$height = _VirtualDom_attribute('height');
 var $elm$svg$Svg$trustedNode = _VirtualDom_nodeNS('http://www.w3.org/2000/svg');
 var $elm$svg$Svg$svg = $elm$svg$Svg$trustedNode('svg');
 var $elm$svg$Svg$Attributes$fill = _VirtualDom_attribute('fill');
-var $elm$core$String$fromFloat = _String_fromNumber;
-var $elm$svg$Svg$Attributes$opacity = _VirtualDom_attribute('opacity');
 var $elm$svg$Svg$rect = $elm$svg$Svg$trustedNode('rect');
+var $elm$svg$Svg$Attributes$stroke = _VirtualDom_attribute('stroke');
+var $elm$svg$Svg$Attributes$strokeWidth = _VirtualDom_attribute('stroke-width');
 var $elm$svg$Svg$Attributes$width = _VirtualDom_attribute('width');
 var $elm$svg$Svg$Attributes$x = _VirtualDom_attribute('x');
 var $elm$svg$Svg$Attributes$y = _VirtualDom_attribute('y');
-var $author$project$Main$toLightElement = F4(
-	function (maxLight, scale, _v0, light) {
-		var xPos = _v0.a;
-		var yPos = _v0.b;
+var $author$project$Main$toAlignmentElement = F4(
+	function (scale, _v0, _v1, _v2) {
+		var xOff = _v0.a;
+		var yOff = _v0.b;
+		var xGrid = _v1.a;
+		var yGrid = _v1.b;
+		var xAlign = _v2.a;
+		var yAlign = _v2.b;
+		var yVal = scale * yGrid;
+		var xVal = scale * xGrid;
+		var sideStr = '10';
+		var _v3 = _Utils_Tuple2(xGrid + xOff, yGrid + yOff);
+		var x = _v3.a;
+		var y = _v3.b;
+		var aligned = _Utils_eq(
+			_Utils_Tuple2(x, y),
+			_Utils_Tuple2(xAlign, yAlign));
+		var strokeColor = aligned ? '#5cff5f' : '#ff6666';
+		return A2(
+			$elm$svg$Svg$rect,
+			_List_fromArray(
+				[
+					$elm$svg$Svg$Attributes$x(
+					$elm$core$String$fromInt(xVal)),
+					$elm$svg$Svg$Attributes$y(
+					$elm$core$String$fromInt(yVal)),
+					$elm$svg$Svg$Attributes$width(sideStr),
+					$elm$svg$Svg$Attributes$height(sideStr),
+					$elm$svg$Svg$Attributes$strokeWidth('1'),
+					$elm$svg$Svg$Attributes$stroke(strokeColor),
+					$elm$svg$Svg$Attributes$fill('none')
+				]),
+			_List_Nil);
+	});
+var $author$project$Main$toAlignmentElementList = F3(
+	function (scale, offset, grid) {
+		var light3Pos = A2($author$project$Main$findLightPosition, 3, grid);
+		var light2Pos = A2($author$project$Main$findLightPosition, 2, grid);
+		var light1Pos = A2($author$project$Main$findLightPosition, 1, grid);
+		return _List_fromArray(
+			[
+				A4($author$project$Main$toAlignmentElement, scale, offset, light1Pos, $author$project$Main$alignmentPosLight1),
+				A4($author$project$Main$toAlignmentElement, scale, offset, light2Pos, $author$project$Main$alignmentPosLight2),
+				A4($author$project$Main$toAlignmentElement, scale, offset, light3Pos, $author$project$Main$alignmentPosLight3)
+			]);
+	});
+var $elm$core$String$fromFloat = _String_fromNumber;
+var $elm$svg$Svg$Attributes$opacity = _VirtualDom_attribute('opacity');
+var $elm$svg$Svg$title = $elm$svg$Svg$trustedNode('title');
+var $author$project$Main$toLightElement = F5(
+	function (maxLight, scale, _v0, _v1, light) {
+		var xOff = _v0.a;
+		var yOff = _v0.b;
+		var xPos = _v1.a;
+		var yPos = _v1.b;
 		var yVal = scale * yPos;
 		var xVal = scale * xPos;
+		var titleText = '(' + ($elm$core$String$fromInt(xPos + xOff) + (',' + ($elm$core$String$fromInt(yPos + yOff) + ('):' + $elm$core$String$fromInt(light)))));
+		var titleElement = A2(
+			$elm$svg$Svg$title,
+			_List_Nil,
+			_List_fromArray(
+				[
+					$elm$html$Html$text(titleText)
+				]));
 		var sideStr = $elm$core$String$fromInt(scale);
 		var opacity = light / maxLight;
 		var opacityStr = $elm$core$String$fromFloat(opacity);
@@ -6712,18 +6941,21 @@ var $author$project$Main$toLightElement = F4(
 					$elm$svg$Svg$Attributes$opacity(opacityStr),
 					$elm$svg$Svg$Attributes$fill(colorStr)
 				]),
-			_List_Nil);
+			_List_fromArray(
+				[titleElement]));
 	});
 var $elm$svg$Svg$Attributes$viewBox = _VirtualDom_attribute('viewBox');
 var $author$project$Main$toSvg = function (model) {
-	var elements = A2(
+	var gridElements = A2(
 		$elm$core$List$map,
 		function (_v0) {
 			var pos = _v0.a;
 			var light = _v0.b;
-			return A4($author$project$Main$toLightElement, 2026, 10, pos, light);
+			return A5($author$project$Main$toLightElement, 2026, 10, model.K, pos, light);
 		},
-		$elm$core$Dict$toList(model.t));
+		$elm$core$Dict$toList(model.j));
+	var alignmentElements = model.S ? A3($author$project$Main$toAlignmentElementList, 10, model.K, model.j) : _List_Nil;
+	var elements = _Utils_ap(gridElements, alignmentElements);
 	return A2(
 		$elm$svg$Svg$svg,
 		_List_fromArray(
@@ -6738,7 +6970,7 @@ var $elm$html$Html$tr = _VirtualDom_node('tr');
 var $elm$html$Html$Attributes$type_ = $elm$html$Html$Attributes$stringProperty('type');
 var $author$project$Main$view = function (model) {
 	var textFontSize = function () {
-		var _v3 = model.z;
+		var _v3 = model.A;
 		if (_v3 === 1) {
 			return '24px';
 		} else {
@@ -6746,7 +6978,7 @@ var $author$project$Main$view = function (model) {
 		}
 	}();
 	var pos2026Str = function () {
-		var _v1 = model.C;
+		var _v1 = model.w;
 		if (!_v1.$) {
 			var _v2 = _v1.a;
 			var x = _v2.a;
@@ -6758,7 +6990,7 @@ var $author$project$Main$view = function (model) {
 	}();
 	var playButtonText = model.E ? 'Align' : 'Untangle';
 	var middleLightStr = function () {
-		var _v0 = model.S;
+		var _v0 = model.U;
 		if (!_v0.$) {
 			var light = _v0.a;
 			return $elm$core$String$fromInt(light);
@@ -6766,14 +6998,14 @@ var $author$project$Main$view = function (model) {
 			return '?';
 		}
 	}();
-	var lookup = model.R;
-	var grid = model.t;
+	var lookup = model.T;
+	var grid = model.j;
 	var elements = _List_fromArray(
 		[
 			$author$project$Main$toSvg(model)
 		]);
 	var debug = _Utils_ap(
-		model.U,
+		model.X,
 		$elm$core$String$fromInt(
 			$elm$core$Dict$size(grid)));
 	return A2(
@@ -6863,7 +7095,7 @@ var $author$project$Main$view = function (model) {
 									[
 										$elm$html$Html$Attributes$type_('radio'),
 										$elm$html$Html$Events$onClick(6),
-										$elm$html$Html$Attributes$checked(!model.z)
+										$elm$html$Html$Attributes$checked(!model.A)
 									]),
 								_List_Nil),
 								A2(
@@ -6879,7 +7111,7 @@ var $author$project$Main$view = function (model) {
 									[
 										$elm$html$Html$Attributes$type_('radio'),
 										$elm$html$Html$Events$onClick(7),
-										$elm$html$Html$Attributes$checked(model.z === 1)
+										$elm$html$Html$Attributes$checked(model.A === 1)
 									]),
 								_List_Nil),
 								A2(
@@ -6936,7 +7168,7 @@ var $author$project$Main$view = function (model) {
 									]),
 								_List_fromArray(
 									[
-										model.p ? $elm$html$Html$text(playButtonText) : $elm$html$Html$text('Pause')
+										model.q ? $elm$html$Html$text(playButtonText) : $elm$html$Html$text('Pause')
 									])),
 								A2(
 								$elm$html$Html$button,
@@ -6973,8 +7205,7 @@ var $author$project$Main$view = function (model) {
 							[
 								$elm$html$Html$Attributes$align('center'),
 								A2($elm$html$Html$Attributes$style, 'font-family', 'Courier New'),
-								A2($elm$html$Html$Attributes$style, 'font-size', '16px'),
-								A2($elm$html$Html$Attributes$style, 'padding-top', '10px')
+								A2($elm$html$Html$Attributes$style, 'font-size', '16px')
 							]),
 						_List_fromArray(
 							[
@@ -6998,7 +7229,7 @@ var $author$project$Main$view = function (model) {
 								_List_fromArray(
 									[
 										$elm$html$Html$text(
-										'Aligned: ' + (model.Q ? 'True' : 'False'))
+										'Aligned: ' + (model.H ? 'True' : 'False'))
 									]))
 							]))
 					])),
@@ -7056,6 +7287,6 @@ var $author$project$Main$view = function (model) {
 			]));
 };
 var $author$project$Main$main = $elm$browser$Browser$element(
-	{aK: $author$project$Main$init, aQ: $author$project$Main$subscriptions, aS: $author$project$Main$update, aT: $author$project$Main$view});
+	{aM: $author$project$Main$init, aS: $author$project$Main$subscriptions, aU: $author$project$Main$update, aV: $author$project$Main$view});
 _Platform_export({'Main':{'init':$author$project$Main$main(
 	$elm$json$Json$Decode$succeed(0))(0)}});}(this));
