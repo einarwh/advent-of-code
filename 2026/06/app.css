@@ -79,8 +79,14 @@ html {
 .draw-red {
   color: #e34444;
 }
+.draw-bright-red {
+  color: #ff3f3f;
+}
 .draw-light-green {
   color: #afe1af;
+}
+.draw-bright-green {
+    color: #1ce01c;
 }
 .draw-green {
   color: #2b772b;
@@ -172,6 +178,12 @@ html {
   }
   .draw-red.adaptive {
     color: #faa0a0;
+  }
+  .draw-bright-red.adaptive {
+    color: #faa0a0;
+  }
+  .draw-bright-green.adaptive {
+    color: #5cff5f;
   }
   .draw-light-green.adaptive {
     color: #1a6b1a;

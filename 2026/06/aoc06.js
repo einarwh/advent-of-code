@@ -6841,6 +6841,7 @@ var $elm$html$Html$text = $elm$virtual_dom$VirtualDom$text;
 var $elm$svg$Svg$Attributes$height = _VirtualDom_attribute('height');
 var $elm$svg$Svg$trustedNode = _VirtualDom_nodeNS('http://www.w3.org/2000/svg');
 var $elm$svg$Svg$svg = $elm$svg$Svg$trustedNode('svg');
+var $elm$svg$Svg$Attributes$class = _VirtualDom_attribute('class');
 var $elm$svg$Svg$Attributes$fill = _VirtualDom_attribute('fill');
 var $elm$svg$Svg$rect = $elm$svg$Svg$trustedNode('rect');
 var $elm$svg$Svg$Attributes$stroke = _VirtualDom_attribute('stroke');
@@ -6865,19 +6866,20 @@ var $author$project$Main$toAlignmentElement = F4(
 		var aligned = _Utils_eq(
 			_Utils_Tuple2(x, y),
 			_Utils_Tuple2(xAlign, yAlign));
-		var strokeColor = aligned ? '#5cff5f' : '#ff6666';
+		var cssClass = aligned ? 'draw-bright-green adaptive' : 'draw-bright-red adaptive';
 		return A2(
 			$elm$svg$Svg$rect,
 			_List_fromArray(
 				[
+					$elm$svg$Svg$Attributes$class(cssClass),
 					$elm$svg$Svg$Attributes$x(
 					$elm$core$String$fromInt(xVal)),
 					$elm$svg$Svg$Attributes$y(
 					$elm$core$String$fromInt(yVal)),
 					$elm$svg$Svg$Attributes$width(sideStr),
 					$elm$svg$Svg$Attributes$height(sideStr),
-					$elm$svg$Svg$Attributes$strokeWidth('1'),
-					$elm$svg$Svg$Attributes$stroke(strokeColor),
+					$elm$svg$Svg$Attributes$strokeWidth('2'),
+					$elm$svg$Svg$Attributes$stroke('currentColor'),
 					$elm$svg$Svg$Attributes$fill('none')
 				]),
 			_List_Nil);

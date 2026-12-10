@@ -2076,6 +2076,18 @@ toLightElement maxLight scale (xOff, yOff) (xPos, yPos) light =
         titleElement
       ]
 
+toCssClass: Char -> String 
+toCssClass colorChar = 
+  -- roygbv
+  case colorChar of 
+    'r' -> "aoc-2026-02-red adaptive"
+    'o' -> "aoc-2026-02-orange adaptive"
+    'y' -> "aoc-2026-02-yellow adaptive"
+    'g' -> "aoc-2026-02-green adaptive"
+    'b' -> "aoc-2026-02-blue adaptive"
+    'v' -> "aoc-2026-02-violet adaptive"
+    _ -> "draw adaptive"
+
 toAlignmentElement : Int -> Pos -> Pos -> Pos -> Html Msg
 toAlignmentElement scale (xOff, yOff) (xGrid, yGrid) (xAlign, yAlign) = 
   let 
@@ -2084,15 +2096,17 @@ toAlignmentElement scale (xOff, yOff) (xGrid, yGrid) (xAlign, yAlign) =
     (x, y) = (xGrid + xOff, yGrid + yOff)
     aligned = (x, y) == (xAlign, yAlign)
     sideStr = "10"
-    strokeColor = if aligned then "#5cff5f" else "#ff6666"
+    -- strokeColor = if aligned then "#5cff5f" else "#ff6666"
+    cssClass = if aligned then "draw-bright-green adaptive" else "draw-bright-red adaptive"
   in 
     Svg.rect
-      [ Svg.Attributes.x (String.fromInt xVal)
+      [ Svg.Attributes.class cssClass
+      , Svg.Attributes.x (String.fromInt xVal)
       , Svg.Attributes.y (String.fromInt yVal)
       , Svg.Attributes.width sideStr
       , Svg.Attributes.height sideStr
-      , Svg.Attributes.strokeWidth "1"
-      , Svg.Attributes.stroke strokeColor
+      , Svg.Attributes.strokeWidth "2"
+      , Svg.Attributes.stroke "currentColor"
       , Svg.Attributes.fill "none" ]
       []
 
