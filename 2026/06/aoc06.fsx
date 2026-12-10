@@ -80,6 +80,7 @@ let findBorder (lookup : Map<int, Set<int>>) =
     loop light (0, 0) (0, -1) edges (corners |> Set.ofList) lookup []
 
 let findSquares lookup =
+    printfn "LOOKUP? %A" (Map.count lookup)
     let rec loop seen outer squares inner = 
         match outer with 
         | [] -> 
@@ -97,6 +98,7 @@ let findSquares lookup =
             | [x] -> loop seen' outer' squares (x :: inner)
             | _ -> failwith "?" 
     let border = findBorder lookup 
+    printfn "BORDER %A" (List.length border)
     loop Set.empty border [border] []
 
 let createGrid squares = 
