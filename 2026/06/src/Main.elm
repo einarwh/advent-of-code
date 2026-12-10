@@ -16,7 +16,7 @@ defaultUntangleTickInterval : Float
 defaultUntangleTickInterval = 5
 
 defaultAlignTickInterval : Float
-defaultAlignTickInterval = 3000
+defaultAlignTickInterval = 1000
 
 alignmentPosLight1 = (47, 30)
 alignmentPosLight2 = (29, 59)
@@ -1910,7 +1910,6 @@ startUntangling model =
         outer :: rest -> (outer, rest) 
         _ -> ([], [])
     dim = List.length current // 4
-    debuggo = "FOUND " ++ (remaining |> List.length |> String.fromInt)
   in 
     { model 
     | dim = dim
@@ -1991,6 +1990,7 @@ updateAligning model =
     alignmentOffset = getAlignmentOffset transformedGrid 
     maybeAlignedGrid = shiftGrid alignmentOffset transformedGrid
     aligned = isAligned maybeAlignedGrid 
+    paused = model.paused || aligned
   in 
     { model 
     | grid = transformedGrid
@@ -1998,14 +1998,16 @@ updateAligning model =
     , offset = alignmentOffset
     , position2026 = tryFindLightPosition 2026 maybeAlignedGrid
     , aligning = True
-    , aligned = aligned }
+    , aligned = aligned
+    , paused = paused }
 
 updateStep : Model -> Model
 updateStep model = 
   if model.aligned then 
     model 
   else if model.untangled then 
-    updateAligning model 
+    if model.aligned then { model | aligned = True, paused = True } 
+    else updateAligning model
   else if model.untangling then 
     updateUntangling model 
   else 
@@ -2181,20 +2183,20 @@ view model =
                 [ Html.Attributes.href "https://adventofcode.com/2026/day/6" ] 
                 [ Html.text "https://adventofcode.com/2026/day/6" ]
             ] ]
-      , Html.tr 
-          []
-          [ Html.td 
-              [ Html.Attributes.align "center" ]
-              [ 
-                Html.input 
-                [ Html.Attributes.type_ "radio", onClick UseInput, Html.Attributes.checked (model.dataSource == Input) ] 
-                []
-              , Html.label [] [ Html.text "Input" ]
-              , Html.input 
-                [ Html.Attributes.type_ "radio", onClick UseSample, Html.Attributes.checked (model.dataSource == Sample) ] 
-                []
-              , Html.label [] [ Html.text "Sample" ]
-            ] ]
+      -- , Html.tr 
+      --     []
+      --     [ Html.td 
+      --         [ Html.Attributes.align "center" ]
+      --         [ 
+      --           Html.input 
+      --           [ Html.Attributes.type_ "radio", onClick UseInput, Html.Attributes.checked (model.dataSource == Input) ] 
+      --           []
+      --         , Html.label [] [ Html.text "Input" ]
+      --         , Html.input 
+      --           [ Html.Attributes.type_ "radio", onClick UseSample, Html.Attributes.checked (model.dataSource == Sample) ] 
+      --           []
+      --         , Html.label [] [ Html.text "Sample" ]
+      --       ] ]
       , Html.tr 
           []
           [ Html.td 
@@ -2249,24 +2251,6 @@ view model =
               , Html.Attributes.style "font-size" "24px"
               , Html.Attributes.style "padding" "0px" ] 
               [ 
-                -- Html.div [] [ Html.text (model.moves |> List.length |> String.fromInt ) ]
-              -- , Html.div [] [ Html.text (String.fromInt model.position) ]
-                Html.div [] [ Html.text debug ]
-              -- , Html.div [] [ Html.text debug2 ]
-              -- , Html.div [] [ Html.text debug3 ]
-              -- , Html.div [] [ Html.text debug4 ]
-              -- , Html.div [] [ Html.text debug5 ]
-              -- , Html.div [] [ Html.text debug6 ]
-              -- , Html.div [] [ Html.text debug7 ]
-              -- , Html.div [] [ Html.text debug8 ]
-              -- , Html.div [] [ Html.text debug9 ]
-              -- , Html.div [] [ Html.text debug10 ]
-              -- , Html.div [] [ Html.text debug11 ]
-              -- , Html.div [] [ Html.text debug12 ]
-              -- , Html.div [] [ Html.text debug13 ]
-              -- , Html.div [] [ Html.text debug14 ]
-              -- , Html.div [] [ Html.text debug15 ]
-              -- , Html.div [] [ Html.text debug16 ]
-              -- , Html.div [] [ Html.text model.message ]
+                -- Html.div [] [ Html.text debug ]
               ] ] 
               ]

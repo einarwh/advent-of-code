@@ -784,11 +784,11 @@ function _Debug_crash_UNUSED(identifier, fact1, fact2, fact3, fact4)
 
 function _Debug_regionToString(region)
 {
-	if (region.ab.J === region.ag.J)
+	if (region.ab.I === region.ag.I)
 	{
-		return 'on line ' + region.ab.J;
+		return 'on line ' + region.ab.I;
 	}
-	return 'on lines ' + region.ab.J + ' through ' + region.ag.J;
+	return 'on lines ' + region.ab.I + ' through ' + region.ag.I;
 }
 
 
@@ -2727,7 +2727,7 @@ var _VirtualDom_mapEventTuple = F2(function(func, tuple)
 var _VirtualDom_mapEventRecord = F2(function(func, record)
 {
 	return {
-		p: func(record.p),
+		q: func(record.q),
 		ac: record.ac,
 		_: record._
 	}
@@ -2997,7 +2997,7 @@ function _VirtualDom_makeCallback(eventNode, initialHandler)
 		// 3 = Custom
 
 		var value = result.a;
-		var message = !tag ? value : tag < 3 ? value.a : value.p;
+		var message = !tag ? value : tag < 3 ? value.a : value.q;
 		var stopPropagation = tag == 1 ? value.b : tag == 3 && value.ac;
 		var currentEventNode = (
 			stopPropagation && event.stopPropagation(),
@@ -5866,23 +5866,23 @@ var $author$project$Main$initModel = function (dataSource) {
 	var lookup = $author$project$Main$toDictionary(
 		A2($elm$core$List$map, $author$project$Main$parseLine, lines));
 	return {
-		H: false,
-		S: false,
-		z: _List_Nil,
-		A: dataSource,
+		u: false,
+		R: false,
+		A: _List_Nil,
+		S: dataSource,
 		X: '?',
-		I: _Utils_Tuple2(0, -1),
+		H: _Utils_Tuple2(0, -1),
 		B: 0,
-		j: $elm$core$Dict$empty,
+		k: $elm$core$Dict$empty,
 		T: lookup,
 		U: $elm$core$Maybe$Nothing,
+		J: _Utils_Tuple2(0, 0),
+		j: true,
 		K: _Utils_Tuple2(0, 0),
-		q: true,
-		L: _Utils_Tuple2(0, 0),
-		w: $elm$core$Maybe$Nothing,
-		M: _List_Nil,
+		x: $elm$core$Maybe$Nothing,
+		L: _List_Nil,
 		s: $author$project$Main$defaultUntangleTickInterval,
-		P: _Utils_Tuple2(0, 0),
+		O: _Utils_Tuple2(0, 0),
 		V: _Utils_Tuple2(0, false),
 		E: false,
 		W: false
@@ -6145,7 +6145,7 @@ var $elm$time$Time$every = F2(
 var $elm$core$Platform$Sub$batch = _Platform_batch;
 var $elm$core$Platform$Sub$none = $elm$core$Platform$Sub$batch(_List_Nil);
 var $author$project$Main$subscriptions = function (model) {
-	var tickSub = model.q ? $elm$core$Platform$Sub$none : A2(
+	var tickSub = model.j ? $elm$core$Platform$Sub$none : A2(
 		$elm$time$Time$every,
 		model.s,
 		function (_v0) {
@@ -6155,7 +6155,7 @@ var $author$project$Main$subscriptions = function (model) {
 };
 var $author$project$Main$Sample = 1;
 var $author$project$Main$updateClear = function (model) {
-	return $author$project$Main$initModel(model.A);
+	return $author$project$Main$initModel(model.S);
 };
 var $elm$core$List$filter = F2(
 	function (isGood, list) {
@@ -6491,11 +6491,9 @@ var $author$project$Main$startUntangling = function (model) {
 	var current = _v0.a;
 	var remaining = _v0.b;
 	var dim = ($elm$core$List$length(current) / 4) | 0;
-	var debuggo = 'FOUND ' + $elm$core$String$fromInt(
-		$elm$core$List$length(remaining));
 	return _Utils_update(
 		model,
-		{z: current, B: dim, M: remaining, W: true});
+		{A: current, B: dim, L: remaining, W: true});
 };
 var $author$project$Main$alignmentPosLight1 = _Utils_Tuple2(47, 30);
 var $elm$core$Dict$filter = F2(
@@ -6648,55 +6646,57 @@ var $author$project$Main$updateAligning = function (model) {
 	var _v0 = $author$project$Main$getTransformationFunction(model.V);
 	var transformations = _v0.a;
 	var fn = _v0.b;
-	var transformedGrid = fn(model.j);
+	var transformedGrid = fn(model.k);
 	var alignmentOffset = $author$project$Main$getAlignmentOffset(transformedGrid);
 	var maybeAlignedGrid = A2($author$project$Main$shiftGrid, alignmentOffset, transformedGrid);
 	var aligned = $author$project$Main$isAligned(maybeAlignedGrid);
+	var paused = model.j || aligned;
 	return _Utils_update(
 		model,
 		{
-			H: aligned,
-			S: true,
-			j: transformedGrid,
-			K: alignmentOffset,
-			w: A2($author$project$Main$tryFindLightPosition, 2026, maybeAlignedGrid),
+			u: aligned,
+			R: true,
+			k: transformedGrid,
+			J: alignmentOffset,
+			j: paused,
+			x: A2($author$project$Main$tryFindLightPosition, 2026, maybeAlignedGrid),
 			V: transformations
 		});
 };
-var $author$project$Main$defaultAlignTickInterval = 3000;
+var $author$project$Main$defaultAlignTickInterval = 1000;
 var $elm$core$Basics$modBy = _Basics_modBy;
 var $author$project$Main$updateUntangling = function (untangling) {
-	var _v0 = untangling.z;
+	var _v0 = untangling.A;
 	if (_v0.b) {
 		var it = _v0.a;
 		var rest = _v0.b;
-		var _v1 = untangling.L;
+		var _v1 = untangling.K;
 		var x = _v1.a;
 		var y = _v1.b;
 		var position2026 = (it === 2026) ? $elm$core$Maybe$Just(
-			_Utils_Tuple2(x, y)) : untangling.w;
+			_Utils_Tuple2(x, y)) : untangling.x;
 		var updatedGrid = A3(
 			$elm$core$Dict$insert,
 			_Utils_Tuple2(x, y),
 			it,
-			untangling.j);
+			untangling.k);
 		if (!untangling.B) {
 			return _Utils_update(
 				untangling,
 				{
-					j: updatedGrid,
+					k: updatedGrid,
 					U: $elm$core$Maybe$Just(it),
-					q: true,
-					w: position2026,
+					j: true,
+					x: position2026,
 					s: $author$project$Main$defaultAlignTickInterval,
 					E: true
 				});
 		} else {
 			var dim = untangling.B;
-			var _v2 = untangling.P;
+			var _v2 = untangling.O;
 			var x0 = _v2.a;
 			var y0 = _v2.b;
-			var _v3 = untangling.I;
+			var _v3 = untangling.H;
 			var dx = _v3.a;
 			var dy = _v3.b;
 			var _v4 = (!A2($elm$core$Basics$modBy, dim, ((x - x0) + y) - y0)) ? _Utils_Tuple2(-dy, dx) : _Utils_Tuple2(dx, dy);
@@ -6706,48 +6706,50 @@ var $author$project$Main$updateUntangling = function (untangling) {
 			return _Utils_update(
 				untangling,
 				{
-					z: rest,
-					I: _Utils_Tuple2(dxx, dyy),
-					j: updatedGrid,
-					L: pos,
-					w: position2026
+					A: rest,
+					H: _Utils_Tuple2(dxx, dyy),
+					k: updatedGrid,
+					K: pos,
+					x: position2026
 				});
 		}
 	} else {
-		var _v5 = untangling.M;
+		var _v5 = untangling.L;
 		if (!_v5.b) {
 			return _Utils_update(
 				untangling,
-				{q: true, E: true});
+				{j: true, E: true});
 		} else {
 			var square = _v5.a;
 			var rest = _v5.b;
 			var dim = ($elm$core$List$length(square) / 4) | 0;
-			var _v6 = untangling.P;
+			var _v6 = untangling.O;
 			var x = _v6.a;
 			var y = _v6.b;
 			var pos = _Utils_Tuple2(x + 1, y + 1);
 			return _Utils_update(
 				untangling,
 				{
-					z: square,
-					I: _Utils_Tuple2(0, -1),
+					A: square,
+					H: _Utils_Tuple2(0, -1),
 					B: dim,
-					L: pos,
-					M: rest,
-					P: pos
+					K: pos,
+					L: rest,
+					O: pos
 				});
 		}
 	}
 };
 var $author$project$Main$updateStep = function (model) {
-	return model.H ? model : (model.E ? $author$project$Main$updateAligning(model) : (model.W ? $author$project$Main$updateUntangling(model) : $author$project$Main$startUntangling(model)));
+	return model.u ? model : (model.E ? (model.u ? _Utils_update(
+		model,
+		{u: true, j: true}) : $author$project$Main$updateAligning(model)) : (model.W ? $author$project$Main$updateUntangling(model) : $author$project$Main$startUntangling(model)));
 };
 var $author$project$Main$updateTogglePlay = function (model) {
-	var paused = !model.q;
+	var paused = !model.j;
 	return _Utils_update(
 		model,
-		{q: paused});
+		{j: paused});
 };
 var $author$project$Main$update = F2(
 	function (msg, model) {
@@ -6795,8 +6797,6 @@ var $author$project$Main$Faster = 3;
 var $author$project$Main$Slower = 4;
 var $author$project$Main$Step = 1;
 var $author$project$Main$TogglePlay = 2;
-var $author$project$Main$UseInput = 6;
-var $author$project$Main$UseSample = 7;
 var $elm$html$Html$a = _VirtualDom_node('a');
 var $elm$json$Json$Encode$string = _Json_wrap;
 var $elm$html$Html$Attributes$stringProperty = F2(
@@ -6808,15 +6808,6 @@ var $elm$html$Html$Attributes$stringProperty = F2(
 	});
 var $elm$html$Html$Attributes$align = $elm$html$Html$Attributes$stringProperty('align');
 var $elm$html$Html$button = _VirtualDom_node('button');
-var $elm$json$Json$Encode$bool = _Json_wrap;
-var $elm$html$Html$Attributes$boolProperty = F2(
-	function (key, bool) {
-		return A2(
-			_VirtualDom_property,
-			key,
-			$elm$json$Json$Encode$bool(bool));
-	});
-var $elm$html$Html$Attributes$checked = $elm$html$Html$Attributes$boolProperty('checked');
 var $elm$html$Html$div = _VirtualDom_node('div');
 var $elm$html$Html$Attributes$href = function (url) {
 	return A2(
@@ -6824,8 +6815,6 @@ var $elm$html$Html$Attributes$href = function (url) {
 		'href',
 		_VirtualDom_noJavaScriptUri(url));
 };
-var $elm$html$Html$input = _VirtualDom_node('input');
-var $elm$html$Html$label = _VirtualDom_node('label');
 var $elm$virtual_dom$VirtualDom$Normal = function (a) {
 	return {$: 0, a: a};
 };
@@ -6951,10 +6940,10 @@ var $author$project$Main$toSvg = function (model) {
 		function (_v0) {
 			var pos = _v0.a;
 			var light = _v0.b;
-			return A5($author$project$Main$toLightElement, 2026, 10, model.K, pos, light);
+			return A5($author$project$Main$toLightElement, 2026, 10, model.J, pos, light);
 		},
-		$elm$core$Dict$toList(model.j));
-	var alignmentElements = model.S ? A3($author$project$Main$toAlignmentElementList, 10, model.K, model.j) : _List_Nil;
+		$elm$core$Dict$toList(model.k));
+	var alignmentElements = model.R ? A3($author$project$Main$toAlignmentElementList, 10, model.J, model.k) : _List_Nil;
 	var elements = _Utils_ap(gridElements, alignmentElements);
 	return A2(
 		$elm$svg$Svg$svg,
@@ -6967,10 +6956,9 @@ var $author$project$Main$toSvg = function (model) {
 		elements);
 };
 var $elm$html$Html$tr = _VirtualDom_node('tr');
-var $elm$html$Html$Attributes$type_ = $elm$html$Html$Attributes$stringProperty('type');
 var $author$project$Main$view = function (model) {
 	var textFontSize = function () {
-		var _v3 = model.A;
+		var _v3 = model.S;
 		if (_v3 === 1) {
 			return '24px';
 		} else {
@@ -6978,7 +6966,7 @@ var $author$project$Main$view = function (model) {
 		}
 	}();
 	var pos2026Str = function () {
-		var _v1 = model.w;
+		var _v1 = model.x;
 		if (!_v1.$) {
 			var _v2 = _v1.a;
 			var x = _v2.a;
@@ -6999,7 +6987,7 @@ var $author$project$Main$view = function (model) {
 		}
 	}();
 	var lookup = model.T;
-	var grid = model.j;
+	var grid = model.k;
 	var elements = _List_fromArray(
 		[
 			$author$project$Main$toSvg(model)
@@ -7085,53 +7073,6 @@ var $author$project$Main$view = function (model) {
 						$elm$html$Html$td,
 						_List_fromArray(
 							[
-								$elm$html$Html$Attributes$align('center')
-							]),
-						_List_fromArray(
-							[
-								A2(
-								$elm$html$Html$input,
-								_List_fromArray(
-									[
-										$elm$html$Html$Attributes$type_('radio'),
-										$elm$html$Html$Events$onClick(6),
-										$elm$html$Html$Attributes$checked(!model.A)
-									]),
-								_List_Nil),
-								A2(
-								$elm$html$Html$label,
-								_List_Nil,
-								_List_fromArray(
-									[
-										$elm$html$Html$text('Input')
-									])),
-								A2(
-								$elm$html$Html$input,
-								_List_fromArray(
-									[
-										$elm$html$Html$Attributes$type_('radio'),
-										$elm$html$Html$Events$onClick(7),
-										$elm$html$Html$Attributes$checked(model.A === 1)
-									]),
-								_List_Nil),
-								A2(
-								$elm$html$Html$label,
-								_List_Nil,
-								_List_fromArray(
-									[
-										$elm$html$Html$text('Sample')
-									]))
-							]))
-					])),
-				A2(
-				$elm$html$Html$tr,
-				_List_Nil,
-				_List_fromArray(
-					[
-						A2(
-						$elm$html$Html$td,
-						_List_fromArray(
-							[
 								$elm$html$Html$Attributes$align('center'),
 								A2($elm$html$Html$Attributes$style, 'padding', '10px')
 							]),
@@ -7168,7 +7109,7 @@ var $author$project$Main$view = function (model) {
 									]),
 								_List_fromArray(
 									[
-										model.q ? $elm$html$Html$text(playButtonText) : $elm$html$Html$text('Pause')
+										model.j ? $elm$html$Html$text(playButtonText) : $elm$html$Html$text('Pause')
 									])),
 								A2(
 								$elm$html$Html$button,
@@ -7229,7 +7170,7 @@ var $author$project$Main$view = function (model) {
 								_List_fromArray(
 									[
 										$elm$html$Html$text(
-										'Aligned: ' + (model.H ? 'True' : 'False'))
+										'Aligned: ' + (model.u ? 'True' : 'False'))
 									]))
 							]))
 					])),
@@ -7273,16 +7214,7 @@ var $author$project$Main$view = function (model) {
 								A2($elm$html$Html$Attributes$style, 'font-size', '24px'),
 								A2($elm$html$Html$Attributes$style, 'padding', '0px')
 							]),
-						_List_fromArray(
-							[
-								A2(
-								$elm$html$Html$div,
-								_List_Nil,
-								_List_fromArray(
-									[
-										$elm$html$Html$text(debug)
-									]))
-							]))
+						_List_Nil)
 					]))
 			]));
 };
