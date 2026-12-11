@@ -21,6 +21,13 @@ let addition (n : Value) (acc : Value) : Value =
 let subtraction n acc : Value = 
     n - acc
 
+let additionInReverse (n : Value) (acc : Value) : Value = 
+    acc - n 
+
+let subtractionInReverse n acc : Value = 
+    // printfn "subtraction in reverse: n=%d - input=%d => output=%d" n (n - acc) acc 
+    n - acc
+
 let lessThan y acc : bool =
     acc < y
 
@@ -33,50 +40,104 @@ let withConditional (operation : Value -> Value) (conditional : Value -> bool) (
     else 
         acc 
 
+let withConditionalInReverse (operationInReverse : Value -> Value) (conditional : Value -> bool) (acc : Value) : Value list  = 
+    let reversed = acc |> operationInReverse
+    // printfn "REVERSED %A <- %A" reversed acc 
+    let candidates = [ reversed; acc ]
+    // printfn "CANDIDATES %A" candidates
+    let possible = 
+        [ if conditional reversed then Some reversed else None
+          if not <| conditional acc then Some acc else None ]
+        |> List.choose id 
+    possible 
+
 let withDebugging (s : string) (operation : Value -> Value) = 
     fun acc -> 
         let result = operation acc 
-        printfn "%s" s
-        printfn "acc: %d -> %d" acc result
-        printfn ""
+        // printfn "%s" s
+        // printfn "acc: %d -> %d" acc result
+        // printfn ""
         result
 
-let parseLine0 (s : string) : Value -> Value =
+let withDebuggingInReverse (s : string) (operation : Value -> Value list) = 
+    fun acc -> 
+        let inputs = operation acc 
+        // printfn "%s" s
+        // printfn "acc: %A -> %d" inputs acc
+        // printfn ""
+        inputs
+
+let parseLine (s : string) : Instruction =
     let pattern = "^acc\s=\s(-?\d+|acc)\s(-|\+)\s(acc|-?\d+)(\sif\sacc\s(>|<)\s(-?\d+))?"
     let m = Regex.Match (s, pattern)
     if m.Success then
         let read (ix : int) = m.Groups.[ix].Value
-        let instruction = 
+        let op = 
             match read 2 with 
-            | "+" -> addition (int64 <| read 3) 
-            | "-" -> subtraction (int64 <| read 1)
+            | "+" -> Add (int64 <| read 3) 
+            | "-" -> Sub (int64 <| read 1)
             | unexpected -> failwith <| sprintf "%s?" unexpected
-        match read 5 with 
-        | ">" -> greaterThan (int64 <| read 6) |> withConditional instruction |> withDebugging s
-        | "<" -> lessThan (int64 <| read 6) |> withConditional instruction |> withDebugging s 
-        | _ -> instruction |> withDebugging s
+        let maybeCond = 
+            match read 5 with 
+            | ">" -> Some <| GreaterThan (int64 <| read 6)
+            | "<" -> Some <| LessThan (int64 <| read 6) 
+            | _ -> None
+        { operation = op; conditional = maybeCond }
     else 
         failwith "no match?"
 
-let parseLine (s : string) : Value -> Value =
-    let pattern = "^acc\s=\s(-?\d+|acc)\s(-|\+)\s(acc|-?\d+)(\sif\sacc\s(>|<)\s(-?\d+))?"
-    let m = Regex.Match (s, pattern)
-    if m.Success then
-        let read (ix : int) = m.Groups.[ix].Value
-        let instruction = 
-            match read 2 with 
-            | "+" -> addition (int64 <| read 3) 
-            | "-" -> subtraction (int64 <| read 1)
-            | unexpected -> failwith <| sprintf "%s?" unexpected
-        match read 5 with 
-        | ">" -> greaterThan (int64 <| read 6) |> withConditional instruction |> withDebugging s
-        | "<" -> lessThan (int64 <| read 6) |> withConditional instruction |> withDebugging s 
-        | _ -> instruction |> withDebugging s
-    else 
-        failwith "no match?"
+let operationAsString op = 
+    match op with 
+    | Add n -> sprintf "acc = acc + %d" n 
+    | Sub n -> sprintf "acc = %d - acc" n 
 
+let conditionalAsString cond = 
+    match cond with 
+    | GreaterThan n -> sprintf "if acc > %d" n 
+    | LessThan n -> sprintf "if acc < %d" n 
 
-let compose = List.reduce (>>)
+let instructionAsString insn = 
+    match insn with 
+    | { operation = op; conditional = maybeCond } -> 
+        match maybeCond with 
+        | Some cond -> 
+            operationAsString op + " " + conditionalAsString cond 
+        | None -> 
+            operationAsString op 
+
+let toFunction insn =
+    match insn with 
+    | { operation = op; conditional = maybeCond } -> 
+        let opFunction = 
+            match op with 
+            | Add n -> addition n 
+            | Sub n -> subtraction n 
+        match maybeCond with 
+        | Some cond -> 
+            let condFunction = 
+                match cond with 
+                | GreaterThan n -> greaterThan n 
+                | LessThan n -> lessThan n 
+            condFunction |> withConditional opFunction |> withDebugging (instructionAsString insn)
+        | None -> 
+            opFunction |> withDebugging (instructionAsString insn)
+
+let inReverse (insn : Instruction) = 
+    match insn with 
+    | { operation = op; conditional = maybeCond } -> 
+        let opFunction = 
+            match op with 
+            | Add n -> additionInReverse n 
+            | Sub n -> subtractionInReverse n 
+        match maybeCond with 
+        | Some cond -> 
+            let condFunction = 
+                match cond with 
+                | GreaterThan n -> greaterThan n 
+                | LessThan n -> lessThan n 
+            condFunction |> withConditionalInReverse opFunction |> withDebuggingInReverse (instructionAsString insn)
+        | None -> 
+            (fun acc -> [ opFunction acc ]) |> withDebuggingInReverse (instructionAsString insn)
 
 let readLines = 
     File.ReadAllLines
@@ -86,8 +147,25 @@ let readLines =
 let run fileName = 
     let lines = readLines fileName
     // lines |> printfn "%A"
-    let composite = lines |> List.map parseLine |> compose
-    composite 2026L |> printfn "%d"
+    let instList = lines |> List.map parseLine
+    let composite = instList |> List.map toFunction |> List.reduce (>>)
+    let reverseFunctions = instList |> List.rev |> List.map inReverse
+    let wut = 
+        reverseFunctions 
+        |> List.mapi (fun i fn -> (i, fn))
+        |> List.fold (fun st (i, fn) -> printfn "%d:%d" i (List.length st); st |> List.collect fn |> List.distinct) [2026 ] 
+        |> List.sort
+    printfn "%A" wut
+    printfn "%d" (List.length wut)
+    // composite 2026L |> printfn "%d"
+    // printfn "========== 412 ============"
+    // composite 412L |> printfn "%d"
+    // printfn "========== 415 ============"
+    // composite 415L |> printfn "%d"
+    // printfn "========== 504 ============"
+    // composite 504L |> printfn "%d"
+    // printfn "========== 507 ============"
+    // composite 507L |> printfn "%d"
     0
 
 run "input.txt"
