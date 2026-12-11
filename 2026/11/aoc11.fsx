@@ -15,8 +15,33 @@ type Instruction =
     { operation : Operation 
       conditional : Conditional option }
 
+type Range = 
+    { start : int64
+      stop : int64 }
+
 let addition (n : Value) (acc : Value) : Value = 
     acc + n 
+
+let additionRange (n : int64) (range : Range) : Range = 
+    match range with 
+    | { start = start; stop = stop } -> { start = start + n; stop = stop + n }
+
+let additionRangeList (n : int64) (ranges : Range list) : Range list = 
+    ranges |> List.map (additionRange n)
+
+//{ start = 10; stop = 20 } 15 - x => { start = 15 - 20; stop = 15 - 10 } => { start = -5; stop = 5 }
+//{ start = 10; stop = 20 } 15 + x => { start = 15 + 20; stop = 15 + 10 } => { start = 35; stop = 25 }
+
+let subtractionRange (n : int64) (range : Range) : Range = 
+    match range with 
+    | { start = start; stop = stop } -> 
+        let start' = n - start 
+        let stop' = n - stop 
+        if start' < stop' then 
+            { start = start'; stop = stop' }
+        else 
+            { start = stop'; stop = start' }
+
 
 let subtraction n acc : Value = 
     n - acc
@@ -149,23 +174,8 @@ let run fileName =
     // lines |> printfn "%A"
     let instList = lines |> List.map parseLine
     let composite = instList |> List.map toFunction |> List.reduce (>>)
-    let reverseFunctions = instList |> List.rev |> List.map inReverse
-    let wut = 
-        reverseFunctions 
-        |> List.mapi (fun i fn -> (i, fn))
-        |> List.fold (fun st (i, fn) -> printfn "%d:%d" i (List.length st); st |> List.collect fn |> List.distinct) [2026 ] 
-        |> List.sort
-    printfn "%A" wut
-    printfn "%d" (List.length wut)
-    // composite 2026L |> printfn "%d"
-    // printfn "========== 412 ============"
-    // composite 412L |> printfn "%d"
-    // printfn "========== 415 ============"
-    // composite 415L |> printfn "%d"
-    // printfn "========== 504 ============"
-    // composite 504L |> printfn "%d"
-    // printfn "========== 507 ============"
-    // composite 507L |> printfn "%d"
+    composite 2026 |> printfn "%d"
+    
     0
 
 run "input.txt"
