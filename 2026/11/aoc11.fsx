@@ -5,8 +5,6 @@ open System
 open System.IO
 open System.Text.RegularExpressions
 
-type Value = int64
-
 type Operation = Add of int64 | Sub of int64
 
 type Conditional = GreaterThan of int64 | LessThan of int64 
@@ -15,16 +13,32 @@ type Instruction =
     { operation : Operation 
       conditional : Conditional option }
 
-type Range = 
-    { start : int64
-      stop : int64 }
+type Value = 
+    | Number of int64 
+    | NegativeInf 
+    | PositiveInf 
 
-let addition (n : Value) (acc : Value) : Value = 
+type Range = 
+    { start : Value
+      stop : Value }
+
+let addition (n : int64) (acc : int64) : int64 = 
     acc + n 
+
+let add (n : int64) (value : Value) : Value = 
+    match value with 
+    | Number it -> Number (it + n) 
+    | _ -> value
+
+let sub (n : int64) (value : Value) : Value =
+    match value with 
+    | Number it -> Number (n - it) 
+    | _ -> value
 
 let additionRange (n : int64) (range : Range) : Range = 
     match range with 
-    | { start = start; stop = stop } -> { start = start + n; stop = stop + n }
+    | { start = start; stop = stop } -> 
+        { start = add n start; stop = add n stop }
 
 let additionRangeList (n : int64) (ranges : Range list) : Range list = 
     ranges |> List.map (additionRange n)
@@ -35,22 +49,17 @@ let additionRangeList (n : int64) (ranges : Range list) : Range list =
 let subtractionRange (n : int64) (range : Range) : Range = 
     match range with 
     | { start = start; stop = stop } -> 
-        let start' = n - start 
-        let stop' = n - stop 
+        let start' = sub n start 
+        let stop' = sub n stop 
         if start' < stop' then 
             { start = start'; stop = stop' }
         else 
             { start = stop'; stop = start' }
 
+let subtractionRangeList (n : int64) (ranges : Range list) : Range list = 
+    ranges |> List.map (subtractionRange n)
 
-let subtraction n acc : Value = 
-    n - acc
-
-let additionInReverse (n : Value) (acc : Value) : Value = 
-    acc - n 
-
-let subtractionInReverse n acc : Value = 
-    // printfn "subtraction in reverse: n=%d - input=%d => output=%d" n (n - acc) acc 
+let subtraction n acc : int64 = 
     n - acc
 
 let lessThan y acc : bool =
@@ -59,38 +68,19 @@ let lessThan y acc : bool =
 let greaterThan y acc : bool = 
     acc > y 
 
-let withConditional (operation : Value -> Value) (conditional : Value -> bool) (acc : Value)  = 
+let withConditional (operation : int64 -> int64) (conditional : int64 -> bool) (acc : int64)  = 
     if conditional acc then 
         operation acc 
     else 
         acc 
 
-let withConditionalInReverse (operationInReverse : Value -> Value) (conditional : Value -> bool) (acc : Value) : Value list  = 
-    let reversed = acc |> operationInReverse
-    // printfn "REVERSED %A <- %A" reversed acc 
-    let candidates = [ reversed; acc ]
-    // printfn "CANDIDATES %A" candidates
-    let possible = 
-        [ if conditional reversed then Some reversed else None
-          if not <| conditional acc then Some acc else None ]
-        |> List.choose id 
-    possible 
-
-let withDebugging (s : string) (operation : Value -> Value) = 
+let withDebugging (s : string) (operation : int64 -> int64) = 
     fun acc -> 
         let result = operation acc 
-        // printfn "%s" s
-        // printfn "acc: %d -> %d" acc result
-        // printfn ""
+        printfn "%s" s
+        printfn "acc: %d -> %d" acc result
+        printfn ""
         result
-
-let withDebuggingInReverse (s : string) (operation : Value -> Value list) = 
-    fun acc -> 
-        let inputs = operation acc 
-        // printfn "%s" s
-        // printfn "acc: %A -> %d" inputs acc
-        // printfn ""
-        inputs
 
 let parseLine (s : string) : Instruction =
     let pattern = "^acc\s=\s(-?\d+|acc)\s(-|\+)\s(acc|-?\d+)(\sif\sacc\s(>|<)\s(-?\d+))?"
@@ -143,26 +133,77 @@ let toFunction insn =
                 match cond with 
                 | GreaterThan n -> greaterThan n 
                 | LessThan n -> lessThan n 
-            condFunction |> withConditional opFunction |> withDebugging (instructionAsString insn)
+            condFunction |> withConditional opFunction // |> withDebugging (instructionAsString insn)
         | None -> 
-            opFunction |> withDebugging (instructionAsString insn)
+            opFunction // |> withDebugging (instructionAsString insn)
 
-let inReverse (insn : Instruction) = 
-    match insn with 
+let maybeSplitRange (limit : int64) (range : Range) : Range list = 
+    // limit: 200 
+    // start: ---, stop: +++ 
+    // [---, 200-1]; [200, +++]
+    match range with 
+    | { start = start; stop = stop } -> 
+        match start, stop with 
+        | NegativeInf, PositiveInf -> 
+            [ { start = NegativeInf; stop = Number (limit - 1L) }
+              { start = Number limit; stop = PositiveInf }] 
+        | NegativeInf, Number stopNum -> 
+            // stopNum vs limit? 
+            // EQUAL: LIMIT = START (both 200)
+            // [-INF, 200], limit: 200
+            // [-INF, 199], [200, 200]
+
+            if limit > stopNum then // what if it's equal? apply!
+                [ range ]
+            else 
+                [ { start = start; stop = Number (limit - 1L) }
+                  { start = Number limit; stop = stop }] 
+        | Number startNum, PositiveInf -> 
+            // startNum vs limit?
+            // EQUAL: LIMIT = START (both 200)
+            // [200, +INF], limit: 200
+            // [???, 199], [200, +INF], DONT SPLIT!
+            if limit <= startNum then // what if it's equal? don't apply!
+                [ range ]
+            else 
+                [ { start = start; stop = Number (limit - 1L) }
+                  { start = Number limit; stop = stop }] 
+        | Number startNum, Number stopNum -> 
+            // startNum and stopNum vs limit 
+            if startNum < limit && stopNum > limit - 1L then 
+                // SPLIT 
+                [ { start = start; stop = Number (limit - 1L) }
+                  { start = Number limit; stop = stop }] 
+            else 
+                [ range ] 
+        | _ -> [ range ] 
+let evaluate (inst : Instruction) (ranges : Range list) : Range list = 
+    match inst with 
     | { operation = op; conditional = maybeCond } -> 
-        let opFunction = 
-            match op with 
-            | Add n -> additionInReverse n 
-            | Sub n -> subtractionInReverse n 
         match maybeCond with 
         | Some cond -> 
-            let condFunction = 
-                match cond with 
-                | GreaterThan n -> greaterThan n 
-                | LessThan n -> lessThan n 
-            condFunction |> withConditionalInReverse opFunction |> withDebuggingInReverse (instructionAsString insn)
+            // Find ranges that contain the split and split them!
+            // Also, all ranges must be handled.
+            match cond with 
+            | GreaterThan limit ->  
+                // What if limit is 400? 
+                // All ranges whose start is greater than limit: outside limit, apply the instruction.
+                // All ranges whose stop is less than or equal to limit: outside limit, do not apply the instruction. 
+                // In between: start <= limit && stop > limit 
+                // Create ranges: [start, limit]; [limit+1, stop]
+                let ranges' = ranges |> List.collect (maybeSplitRange limit)
+                ranges'
+            | LessThan limit ->  
+                // What if limit is 400? 
+                // All ranges whose stop is less than limit: apply the instruction.
+                // All ranges whose start is greater than or equal to limit: not apply the instruction. 
+                // In between: start < limit && stop >= limit 
+                // Create ranges: [start; limit - 1]; [limit, stop]
+                ranges
         | None -> 
-            (fun acc -> [ opFunction acc ]) |> withDebuggingInReverse (instructionAsString insn)
+            match op with 
+            | Add n -> ranges |> additionRangeList n
+            | Sub n -> ranges |> subtractionRangeList n 
 
 let readLines = 
     File.ReadAllLines
@@ -175,7 +216,66 @@ let run fileName =
     let instList = lines |> List.map parseLine
     let composite = instList |> List.map toFunction |> List.reduce (>>)
     composite 2026 |> printfn "%d"
-    
+    // BOTH 
+    printfn "\n======================="
+    printfn "BOTH INFINITIES"
+    { start = NegativeInf; stop = PositiveInf }
+    |> maybeSplitRange 200
+    |> printfn "%A"
+    // NEGATIVE
+    printfn "\n======================="
+    printfn "NEGATIVE INFINITY"
+    { start = NegativeInf; stop = Number 200 }
+    |> maybeSplitRange 100
+    |> printfn "%A"
+    { start = NegativeInf; stop = Number 199 }
+    |> maybeSplitRange 200
+    |> printfn "%A"
+    { start = NegativeInf; stop = Number 200 }
+    |> maybeSplitRange 200
+    |> printfn "%A"
+    { start = NegativeInf; stop = Number 201 }
+    |> maybeSplitRange 200
+    |> printfn "%A"
+    // POSITIVE 
+    printfn "\n======================="
+    printfn "POSITIVE INFINITY"
+    { start = Number 100; stop = PositiveInf }
+    |> maybeSplitRange 200
+    |> printfn "%A"
+    { start = Number 199; stop = PositiveInf }
+    |> maybeSplitRange 200
+    |> printfn "%A"
+    { start = Number 200; stop = PositiveInf }
+    |> maybeSplitRange 200
+    |> printfn "%A"
+    { start = Number 201; stop = PositiveInf }
+    |> maybeSplitRange 200
+    |> printfn "%A"
+    printfn "\n======================="
+    printfn "FINITE START AND STOP"
+    { start = Number 100; stop = Number 300 }
+    |> maybeSplitRange 200
+    |> printfn "%A"
+    { start = Number 199; stop = Number 300 }
+    |> maybeSplitRange 200
+    |> printfn "%A"
+    { start = Number 200; stop = Number 300 }
+    |> maybeSplitRange 200
+    |> printfn "%A"
+    { start = Number 201; stop = Number 300 }
+    |> maybeSplitRange 200
+    |> printfn "%A"
+    { start = Number 100; stop = Number 199 }
+    |> maybeSplitRange 200
+    |> printfn "%A"
+    { start = Number 100; stop = Number 200 }
+    |> maybeSplitRange 200
+    |> printfn "%A"
+    { start = Number 100; stop = Number 201 }
+    |> maybeSplitRange 200
+    |> printfn "%A"
+
     0
 
 run "input.txt"
