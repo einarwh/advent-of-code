@@ -15,8 +15,7 @@ type Instruction =
 
 type Value = 
     | Number of int64 
-    | NegativeInf 
-    | PositiveInf 
+    | Infinity 
 
 type Range = 
     { start : Value
@@ -49,12 +48,17 @@ let additionRangeList (n : int64) (ranges : Range list) : Range list =
 let subtractionRange (n : int64) (range : Range) : Range = 
     match range with 
     | { start = start; stop = stop } -> 
-        let start' = sub n start 
-        let stop' = sub n stop 
-        if start' < stop' then 
-            { start = start'; stop = stop' }
-        else 
-            { start = stop'; stop = start' }
+        match start, stop with 
+        | Infinity, Infinity -> range 
+        | Infinity, Number it -> { start = Number (n - it); stop = Infinity }
+        | Number it, Infinity -> { start = Infinity; stop = Number (n - it) }
+        | Number a, Number b -> 
+            let a' = n - a 
+            let b' = n - b 
+            if a' < b' then 
+                { start = Number a'; stop = Number b' }
+            else 
+                { start = Number b'; stop = Number a' }
 
 let subtractionRangeList (n : int64) (ranges : Range list) : Range list = 
     ranges |> List.map (subtractionRange n)
@@ -165,10 +169,10 @@ let maybeSplitRange (limit : int64) (range : Range) : Range list =
     match range with 
     | { start = start; stop = stop } -> 
         match start, stop with 
-        | NegativeInf, PositiveInf -> 
-            [ { start = NegativeInf; stop = Number (limit - 1L) }
-              { start = Number limit; stop = PositiveInf }] 
-        | NegativeInf, Number stopNum -> 
+        | Infinity, Infinity -> 
+            [ { start = Infinity; stop = Number (limit - 1L) }
+              { start = Number limit; stop = Infinity }] 
+        | Infinity, Number stopNum -> 
             // stopNum vs limit? 
             // EQUAL: LIMIT = START (both 200)
             // [-INF, 200], limit: 200
@@ -179,7 +183,7 @@ let maybeSplitRange (limit : int64) (range : Range) : Range list =
             else 
                 [ { start = start; stop = Number (limit - 1L) }
                   { start = Number limit; stop = stop }] 
-        | Number startNum, PositiveInf -> 
+        | Number startNum, Infinity -> 
             // startNum vs limit?
             // EQUAL: LIMIT = START (both 200)
             // [200, +INF], limit: 200
@@ -197,27 +201,24 @@ let maybeSplitRange (limit : int64) (range : Range) : Range list =
                   { start = Number limit; stop = stop }] 
             else 
                 [ range ] 
-        | _ -> [ range ] 
 
-let debugMaybeSplitRange (limit : int64) (range : Range) : Range list = 
+let debugMaybeSplitRange ch (limit : int64) (range : Range) : Range list = 
     let result = maybeSplitRange limit range 
     if List.length result > 1 then 
         let s1 = rangeToStr range  
         let s2 = rangeToStr result[0] 
         let s3 = rangeToStr result[1]
-        printfn "Range %s split on %d into %s and %s" s1 limit s2 s3
+        printfn "Range %s split on %s %d into %s and %s" s1 ch limit s2 s3
     result
 
 let isLessThan limit number = 
     match number with 
-    | PositiveInf -> false 
-    | NegativeInf -> true 
+    | Infinity -> true 
     | Number n -> n < limit 
 
 let isGreaterThan limit number = 
     match number with 
-    | PositiveInf -> true 
-    | NegativeInf -> false  
+    | Infinity -> true 
     | Number n -> n > limit 
 
 let evaluate (inst : Instruction) (ranges : Range list) : Range list = 
@@ -237,45 +238,57 @@ let evaluate (inst : Instruction) (ranges : Range list) : Range list =
                 // All ranges whose stop is less than or equal to limit: outside limit, do not apply the instruction. 
                 // In between: start <= limit && stop > limit 
                 // Create ranges: [start, limit]; [limit+1, stop]
-                let ranges' = ranges |> List.collect (debugMaybeSplitRange (1L + limit))
-                let toApply = 
-                    ranges' |> List.filter (fun r -> isGreaterThan limit r.start)
-                let ignored = 
-                    ranges' |> List.except toApply 
+                let ranges' = ranges |> List.collect (debugMaybeSplitRange ">=" (1L + limit))
+                let toApply, ignored = List.partition (fun r -> isGreaterThan limit r.start) ranges'
                 let applied = 
                     match op with 
                     | Add n -> toApply |> additionRangeList n 
                     | Sub n -> toApply |> subtractionRangeList n 
-                applied @ ignored
+                let result = applied @ ignored
+                printfn "AFTER CONDITIONAL OP"
+                result |> List.iter (fun r -> printfn "%s " (rangeToStr r))
+                result
             | LessThan limit ->  
                 // What if limit is 400? 
                 // All ranges whose stop is less than limit: apply the instruction.
                 // All ranges whose start is greater than or equal to limit: not apply the instruction. 
                 // In between: start < limit && stop >= limit 
                 // Create ranges: [start; limit - 1]; [limit, stop]
-                    
-                let ranges' = ranges |> List.collect (debugMaybeSplitRange limit)
-                let toApply = 
-                    ranges' |> List.filter (fun r -> isLessThan limit r.stop)
-                let ignored = 
-                    ranges' |> List.except toApply 
+                printfn "ranges: %d" (List.length ranges)
+                let ranges' = ranges |> List.collect (debugMaybeSplitRange "<" limit)
+                printfn "ranges': %d" (List.length ranges')
+                let toApply, ignored = List.partition (fun r -> isLessThan limit r.stop) ranges'
                 let applied = 
                     match op with 
                     | Add n -> toApply |> additionRangeList n 
                     | Sub n -> toApply |> subtractionRangeList n 
-                applied @ ignored 
+                let result = applied @ ignored
+                printfn "result': %d" (List.length result)
+                printfn "AFTER CONDITIONAL OP"
+                result |> List.iter (fun r -> printfn "%s " (rangeToStr r))
+                result
         | None -> 
             match op with 
-            | Add n -> ranges |> additionRangeList n
-            | Sub n -> ranges |> subtractionRangeList n 
+            | Add n -> 
+                let ranges' = ranges |> additionRangeList n
+                printfn "AFTER ADDITION"
+                ranges' |> List.iter (fun r -> printfn "%s " (rangeToStr r))
+                ranges' 
+            | Sub n -> 
+                let ranges' = ranges |> subtractionRangeList n 
+                printfn "AFTER SUBTRACTION"
+                ranges' |> List.iter (fun r -> printfn "%s " (rangeToStr r))
+                ranges'
 
 let evaluateAll instructions = 
     let rec loop instructions ranges = 
+        printfn "\nevaluation loop"
         match instructions with 
         | [] -> ranges 
         | inst :: rest -> 
+            printfn "selected: %s" (instToStr inst)
             ranges |> evaluate inst |> loop rest 
-    let infinity = { start = NegativeInf; stop = PositiveInf }
+    let infinity = { start = Infinity; stop = Infinity }
     loop instructions [ infinity ]
 
 let readLines = 
@@ -292,37 +305,37 @@ let run fileName =
     // // BOTH 
     // printfn "\n======================="
     // printfn "BOTH INFINITIES"
-    // { start = NegativeInf; stop = PositiveInf }
+    // { start = Infinity; stop = Infinity }
     // |> maybeSplitRange 200
     // |> printfn "%A"
     // // NEGATIVE
     // printfn "\n======================="
     // printfn "NEGATIVE INFINITY"
-    // { start = NegativeInf; stop = Number 200 }
+    // { start = Infinity; stop = Number 200 }
     // |> maybeSplitRange 100
     // |> printfn "%A"
-    // { start = NegativeInf; stop = Number 199 }
+    // { start = Infinity; stop = Number 199 }
     // |> maybeSplitRange 200
     // |> printfn "%A"
-    // { start = NegativeInf; stop = Number 200 }
+    // { start = Infinity; stop = Number 200 }
     // |> maybeSplitRange 200
     // |> printfn "%A"
-    // { start = NegativeInf; stop = Number 201 }
+    // { start = Infinity; stop = Number 201 }
     // |> maybeSplitRange 200
     // |> printfn "%A"
     // // POSITIVE 
     // printfn "\n======================="
     // printfn "POSITIVE INFINITY"
-    // { start = Number 100; stop = PositiveInf }
+    // { start = Number 100; stop = Infinity }
     // |> maybeSplitRange 200
     // |> printfn "%A"
-    // { start = Number 199; stop = PositiveInf }
+    // { start = Number 199; stop = Infinity }
     // |> maybeSplitRange 200
     // |> printfn "%A"
-    // { start = Number 200; stop = PositiveInf }
+    // { start = Number 200; stop = Infinity }
     // |> maybeSplitRange 200
     // |> printfn "%A"
-    // { start = Number 201; stop = PositiveInf }
+    // { start = Number 201; stop = Infinity }
     // |> maybeSplitRange 200
     // |> printfn "%A"
     // printfn "\n======================="
@@ -350,7 +363,7 @@ let run fileName =
     // |> printfn "%A"
     // printfn "============X===X=X==X=X==X=="
     // let inst = { operation = Add 48; conditional = Some <| LessThan 460 }
-    // let infinity = { start = NegativeInf; stop = PositiveInf }
+    // let infinity = { start = Infinity; stop = Infinity }
     // let ranges = evaluate inst [ infinity ]
     // printfn "%A" ranges
     // printfn "???????????????????"
@@ -360,3 +373,11 @@ let run fileName =
 
 // acc = acc + 48 if acc < 460
 run "sample.txt"
+
+// let r = {start = Infinity; stop = Number 459L} 
+// printfn "%A" (rangeToStr r)
+// r |> subtractionRange 1538 |> rangeToStr |> printfn "%A"
+
+// let r2 = {start = Number 460; stop = Infinity} 
+// printfn "%A" (rangeToStr r2)
+// r2 |> subtractionRange 1538 |> rangeToStr |> printfn "%A"
